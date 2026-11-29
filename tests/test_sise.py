@@ -144,3 +144,16 @@ def test_속보_카톡_글은_200자_이내():
     items = [{"name": f"품목{i}이름이긴편", "pk": 12345, "chg": 12.3, "mine": {"pk": 13000},
               "markets": [{"name": "서울가락"}, {"name": "진주"}]} for i in range(12)]
     assert len(flash.text_message("2026-11-28", "10:00", items)) <= 200
+
+
+def test_속보는_하동산_값을_맨_앞에():
+    rows = [live(24_000, origin="경남 하동군"), live(16_000),
+            live(28_000, origin="경남 하동군", market="부산반여"), live(16_000, market="부산반여")]
+    prev = [live(20_000, origin="경남 하동군"), live(16_000)]
+    it = _flash_item(rows, prev)
+    assert it["mine_prev"] == 5_000 and it["mine_chg"] == 30.0
+    assert it["markets"][0]["name"] == "부산반여"       # 하동산이 더 비싸게 팔린 시장이 먼저
+    line = flash.text_message("2026-11-28", "10:00", [it]).splitlines()[1]
+    assert line.startswith("밤 하동 6,500원 ▲30.0%")
+    page = flash.page("2026-11-28", "10:00", "2026-11-27", [it])
+    assert page.index("하동산") < page.index("전체 평균")

@@ -95,12 +95,15 @@ def summarize(rows, prev_rows):
             if g:
                 mine = [r for r in g if _origin(r)]
                 markets.append({"name": m, **_agg(g), "mine": _agg(mine)["pk"] if mine else None})
-        markets.sort(key=lambda x: -(x["pk"] or 0))
+        markets.sort(key=lambda x: (-(x["mine"] or 0), -(x["pk"] or 0)))   # 하동산 값이 높은 시장부터
         mine = [r for r in rs if _origin(r)]
+        pmine = [r for r in ps if _origin(r)]
+        m_now, m_prev = (_agg(mine)["pk"] if mine else None), (_agg(pmine)["pk"] if pmine else None)
         recent = sorted(mine, key=lambda r: r.get("scsbd_dt") or "", reverse=True)[:10]
         out.append({
             "name": name, "unit_kg": item.get("unit_kg"), **a, "prev": p["pk"], "chg": chg,
-            "mine": _agg(mine) if mine else None, "markets": markets,
+            "mine": _agg(mine) if mine else None, "markets": markets, "mine_prev": m_prev,
+            "mine_chg": round((m_now / m_prev - 1) * 100, 1) if m_now and m_prev else None,
             "last": max((r.get("scsbd_dt") or "" for r in rs), default="")[11:16],
             "recent": [{"t": (r.get("scsbd_dt") or "")[11:16], "m": r.get("whsl_mrkt_nm"), "c": r.get("corp_nm"),
                         "v": r.get("corp_gds_vrty_nm"), "each": _num(r.get("unit_qty")), "n": round(_num(r.get("qty"))),
@@ -125,9 +128,11 @@ def text_message(day, at, items):
     for it in items:
         if not it["pk"]:
             continue
-        s = f"{it['name']} {_won(it['pk'])} {_arrow(it['chg'])}".rstrip()
-        if it["mine"]:
-            s += f" 하동 {it['mine']['pk']:,}"
+        if it.get("mine"):   # 하동산 값을 맨 앞에, 전체 평균은 괄호 안에
+            s = f"{it['name']} 하동 {_won(it['mine']['pk'])} {_arrow(it.get('mine_chg'))}".rstrip()
+            s += f" (전체 {it['pk']:,})"
+        else:
+            s = f"{it['name']} 전체 {_won(it['pk'])} {_arrow(it['chg'])}".rstrip()
         if len(it["markets"]) > 1:
             s += f" · 최고 {it['markets'][0]['name']}"
         lines.append(s)
@@ -158,6 +163,7 @@ th:first-child,td:first-child{text-align:left}
 th{color:#777;font-weight:500}
 details summary{cursor:pointer;color:#555;margin-top:8px}
 .none{color:#999}
+.box{white-space:nowrap}
 """
 
 
@@ -176,21 +182,27 @@ def page(day, at, prev_day, items):
         if not it["pk"]:
             out.append("<p class='none'>오늘 내 시장에서 아직 거래가 없어요.</p></div>")
             continue
-        cls = "up" if (it["chg"] or 0) > 0 else ("down" if (it["chg"] or 0) < 0 else "")
-        unit = f" · {it['unit_kg']}kg {_won(it['pk'] * it['unit_kg'])}" if it.get("unit_kg") else ""
-        out.append(f"<div><span class='price'>{_won(it['pk'])}</span>/kg <span class='{cls}'>{_arrow(it['chg'])}</span>{unit}</div>")
-        out.append(f"<div class='note'>물량 {it['kg']:,}kg · {it['n']}건 · 마지막 낙찰 {it['last'] or '-'}"
-                   f"{' · 직전 ' + _won(it['prev']) if it['prev'] else ''}</div>")
-        if it["mine"]:
-            gap = round((it["mine"]["pk"] / it["pk"] - 1) * 100, 1)
-            out.append(f"<div class='mine'>하동산 {_won(it['mine']['pk'])}/kg "
-                       f"(평균보다 {'+' if gap >= 0 else ''}{gap}%) · {it['mine']['kg']:,}kg</div>")
+        def cls(c):
+            return "up" if (c or 0) > 0 else ("down" if (c or 0) < 0 else "")
+
+        def box(pk):
+            return f" <span class='box'>· {it['unit_kg']}kg {_won(pk * it['unit_kg'])}</span>" if it.get("unit_kg") else ""
+        if it["mine"]:   # 하동산 값을 맨 앞에 크게
+            mp = it["mine"]["pk"]
+            gap = round((mp / it["pk"] - 1) * 100, 1)
+            out.append(f"<div class='mine'><div class='note'>하동산</div><span class='price'>{_won(mp)}</span>/kg "
+                       f"<span class='{cls(it.get('mine_chg'))}'>{_arrow(it.get('mine_chg'))}</span>{box(mp)}"
+                       f"<div class='note'>전체 평균보다 {'+' if gap >= 0 else ''}{gap}% · {it['mine']['kg']:,}kg"
+                       f"{' · 직전 하동산 ' + _won(it['mine_prev']) if it.get('mine_prev') else ''}</div></div>")
         else:
             out.append("<div class='mine none'>오늘 하동산 거래는 아직 없어요.</div>")
-        out.append("<table><tr><th>시장</th><th>kg당</th><th>물량</th><th>하동산</th></tr>")
+        out.append(f"<div>전체 평균 <b>{_won(it['pk'])}</b>/kg <span class='{cls(it['chg'])}'>{_arrow(it['chg'])}</span>{box(it['pk'])}</div>")
+        out.append(f"<div class='note'>물량 {it['kg']:,}kg · {it['n']}건 · 마지막 낙찰 {it['last'] or '-'}"
+                   f"{' · 직전 ' + _won(it['prev']) if it['prev'] else ''}</div>")
+        out.append("<table><tr><th>시장</th><th>하동산</th><th>전체</th><th>물량</th></tr>")
         for m in it["markets"]:
-            out.append(f"<tr><td>{e(m['name'])}</td><td>{_won(m['pk'])}</td><td>{m['kg']:,}kg</td>"
-                       f"<td>{_won(m['mine'])}</td></tr>")
+            out.append(f"<tr><td>{e(m['name'])}</td><td><b>{_won(m['mine'])}</b></td><td>{_won(m['pk'])}</td>"
+                       f"<td>{m['kg']:,}kg</td></tr>")
         out.append("</table>")
         if it["recent"]:
             out.append("<details><summary>하동산 최근 낙찰 보기</summary><table>"

@@ -178,6 +178,10 @@ def mine_section(r):
             org = (f'<div class="org"><b>{e(r.get("my_origin") or "내 산지")}산</b> kg당 {won(o["per_kg"])} · 전국 평균보다 '
                    f'<b style="color:{UP if o["prem"] >= 0 else DOWN}">{sign}{o["prem"]:.0f}%</b> ({o["kg"] / 1000:.1f}톤)<br>'
                    f'<span class="muted" style="font-size:14px">{where} ({m["unit_kg"]:g}kg 환산)</span></div>')
+        rt = (r.get("retail") or {}).get(m["name"])
+        if rt:
+            org += (f'<div class="muted" style="font-size:14px">마트 소매가 <b>{won(rt["price"])}</b>'
+                    f'{" / " + e(rt["unit"]) if rt["unit"] else ""} (KAMIS {e(rt["day"])})</div>')
         opts = "".join(f'<div><span>{e(x["market"])}</span><span>{won(x["price"])}</span></div>' for x in m["options"][1:])
         opts = f'<div class="opts muted">{opts}</div>' if opts else ""
         thin = '<span class="thin">물량 적음</span>' if m["thin"] else ""
@@ -194,6 +198,23 @@ def mine_section(r):
     return (f'<section style="display:flex;flex-direction:column;gap:10px"><h2>내 품목</h2>'
             f'<div class="mine">{"".join(cards)}</div>{off}'
             f'<div class="muted" style="font-size:13px">손에 쥐는 금액은 경락가에서 {e(cost)}를 뺀 추정이에요. 실제 정산서와 다를 수 있어요.</div></section>')
+
+
+def retail_section(r):
+    """KAMIS 소매가가 있을 때만 보이는 표. 단위가 품목마다 달라 KAMIS 단위를 그대로 씁니다."""
+    rt = r.get("retail") or {}
+    if not rt:
+        return ""
+    rows = "".join(f'<tr><td>{e(n)}</td><td style="text-align:right"><b>{won(v["price"])}</b></td>'
+                   f'<td class="muted">{e(v["unit"])}</td>'
+                   f'<td class="muted" style="text-align:right">{won(v["month_ago"]) if v.get("month_ago") else "-"}</td></tr>'
+                   for n, v in rt.items())
+    day = next(iter(rt.values())).get("day") or ""
+    return (f'<section><h2>마트 소매가</h2><table style="width:100%;border-collapse:collapse;font-size:15px">'
+            f'<tr class="muted"><td>품목</td><td style="text-align:right">소매가</td><td>단위</td>'
+            f'<td style="text-align:right">한 달 전</td></tr>{rows}</table>'
+            f'<div class="muted" style="font-size:13px">자료: KAMIS 농산물유통정보 {e(day)} 소매가격. '
+            f'도매가와 단위가 달라요.</div></section>')
 
 
 def report_html(r):
@@ -321,6 +342,7 @@ def report_html(r):
 <div class="grid">{''.join(cards)}</div>
 {off_html}
 </section>
+{retail_section(r)}
 {feat}
 <footer>출처: 한국농수산식품유통공사 전국 공영도매시장 정산정보 (공공데이터포털)<br>
 도매시장 경락 가격이라 소매 가격과는 달라요. 전날 정산이 다 들어오면 아침에 자동으로 바뀝니다.</footer>

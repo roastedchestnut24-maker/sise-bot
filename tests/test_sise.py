@@ -157,3 +157,27 @@ def test_속보는_하동산_값을_맨_앞에():
     assert line.startswith("밤 하동 6,500원 ▲30.0%")
     page = flash.page("2026-11-28", "10:00", "2026-11-27", [it])
     assert page.index("하동산") < page.index("전체 평균")
+
+
+# ── 마트 소매가 (KAMIS) ──────────────────────────────
+
+def test_소매가는_소매_줄만_이름으로_붙인다(monkeypatch):
+    from sise import kamis
+    rows = [{"product_cls_code": "02", "productName": "단감", "item_name": "단감", "unit": "10개", "dpr1": "9,000"},
+            {"product_cls_code": "01", "productName": "단감", "item_name": "단감", "unit": "10개", "dpr1": "18,500",
+             "dpr3": "17,000", "lastest_day": "2026-11-27"},
+            {"product_cls_code": "01", "productName": "사과", "item_name": "사과", "unit": "10개", "dpr1": "-"}]
+    out = kamis.match(rows)
+    assert out["단감"]["price"] == 18_500 and out["단감"]["month_ago"] == 17_000
+    assert "사과" not in out                      # 값이 없는 품목은 붙이지 않음
+    monkeypatch.delenv("KAMIS_KEY", raising=False)
+    assert kamis.retail() == {}                   # 키가 없으면 조용히 건너뜀
+
+
+def test_소매가가_있으면_보고서에_표가_생긴다():
+    hist = run.demo_history()
+    r = analyze.build(hist[-1][0], hist[-1][1], hist[-2][1], hist)
+    assert "마트 소매가" not in render.report_html(r)
+    r["retail"] = {"밤": {"kamis": "밤", "price": 12000, "unit": "1kg", "day": "2026-11-27", "month_ago": None}}
+    page = render.report_html(r)
+    assert page.count("마트 소매가") == 2          # 내 품목 상자 + 소매가 표

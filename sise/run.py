@@ -237,6 +237,9 @@ def build(demo=False, day=None):
         except Exception as e:  # 작년 자료가 없어도 보고서는 만듭니다
             print(f"  (작년 비교 자료 없음: {e})")
     report = analyze.build(today_ymd, today, prev, hist, last_year)
+    if not demo:
+        from . import kamis
+        report["retail"] = kamis.retail()      # KAMIS 키가 없으면 비어 있고, 보고서는 그대로예요
     png = render.write_all(report, png=True)
     urls = render.public_urls(report)
     ups = [f"{c['name']} {render.chg_text(c['chg'])}" for c in report["ups"][:2]]

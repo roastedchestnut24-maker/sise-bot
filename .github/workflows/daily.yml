@@ -60,6 +60,8 @@ jobs:
         if: steps.check.outputs.go == 'true'
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          KAMIS_KEY: ${{ secrets.KAMIS_KEY }}
+          KAMIS_ID: ${{ secrets.KAMIS_ID }}
         run: python -m sise.run build --date ${{ steps.check.outputs.day }}
 
       - name: 보고서 올리기 (GitHub Pages)

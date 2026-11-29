@@ -25,6 +25,7 @@ sise/
   run.py         정식 보고서 명령: check / build / send
   flash.py       오늘 경매 속보 명령: build / send
   kakao.py       카카오 토큰 갱신, 나에게 보내기
+  kamis.py       KAMIS 마트 소매가 (키 없으면 건너뜀)
   item_fetch.py  한 품목의 원자료를 기간으로 모으기 (data/items/품목.csv)
   maesil.py      매실 원자료 모으기 (item_fetch 의 초기 버전)
   probe.py       실시간 경매정보 응답 항목 확인용
@@ -34,6 +35,7 @@ sise/
   item.yml         품목 원자료 모으기 (수동)
   maesil.yml       매실 원자료 모으기 (수동)
   probe.yml        실시간 경매 항목 확인 (수동)
+  test.yml         계산 규칙 점검 (sise/·tests/ 바뀔 때 자동)
   kakao-setup.yml  카카오 연결 (처음 한 번)
 data/
   history/       날짜별 집계 요약 (2일 이상 지난 날만 저장)
@@ -61,7 +63,7 @@ python -m sise.probe [날짜]              # 실시간 경매정보 항목 보�
 ```
 
 환경변수(GitHub Secrets 와 같은 이름): `DATA_GO_KR_KEY`, `KAKAO_REST_KEY`, `KAKAO_REFRESH_TOKEN`,
-`KAKAO_CLIENT_SECRET`(카카오 앱에서 켠 경우만), `GH_PAT`(Actions 에서 새 카카오 토큰을 Secrets 에 다시 저장할 때 씀).
+`KAKAO_CLIENT_SECRET`(카카오 앱에서 켠 경우만), `KAMIS_KEY`·`KAMIS_ID`(소매가, 없으면 건너뜀), `GH_PAT`(Actions 에서 새 카카오 토큰을 Secrets 에 다시 저장할 때 씀).
 카드 PNG 는 `CHROME_PATH` 가 있으면 그 크롬을 씁니다.
 
 ## 자료 출처 (공공데이터포털, 이용허락범위 제한 없음)
@@ -112,9 +114,9 @@ python -m sise.probe [날짜]              # 실시간 경매정보 항목 보�
 
 1. **운송비·수수료 입력:** `config.MY["freight"]` 가 비어 있습니다. 시장별 원/kg 을 사용자에게 받아 넣으면 실수령 추정이 정확해집니다.
 2. **농협 수매가 붙이기:** 공개 창구가 없습니다. 후보는 ① 임산물유통정보시스템(`forestinfo.or.kr/public/sifp/selectPrinfoStList.do`, 밤·고사리·곶감·떫은감의 지역별 "생산지" 시세, 매실 없음, 하동 밤 값은 수매가와 달라 참고용) ② 네이버 뉴스 검색 API 로 "밤 수매가", "매실 수매가" 기사 수집(키 필요) ③ 하동군청 정보공개청구.
-3. **소매가:** KAMIS 키(kamis.or.kr)를 사용자가 발급하면 도매가 옆에 소매가를 붙일 수 있습니다.
+3. **소매가:** `sise/kamis.py` 와 보고서 표는 만들어 두었습니다. 사용자가 KAMIS 키를 발급해 Secrets 에 `KAMIS_KEY`·`KAMIS_ID` 를 넣으면 붙습니다. 이 작업 환경에서는 kamis.or.kr 에 접속이 막혀 실제 응답 항목(`dailySalesList` 의 productName·item_name·unit·dpr1·dpr3·product_cls_code)을 확인하지 못했습니다. 첫 실행 뒤 `data/kamis_catalog.json` 을 보고 이름이 다른 품목은 `config.RETAIL` 에 적으세요.
 4. **테스트:** `tests/test_sise.py` (15개, `python -m pytest -q`). 코드를 올리면 `test.yml` 이 자동으로 돌립니다. 계산 규칙을 바꾸면 테스트도 같이 고치세요.
-5. **속보 다듬기:** 사용자가 카톡으로 받아 보고 글자 크기·순서 의견을 줄 예정입니다.
+5. **속보 다듬기:** 사용자 의견대로 하동산 값을 맨 앞에 크게 두었습니다(카톡 글 `밤 하동 6,500원 ▲30.0% (전체 5,800)`, 등락은 직전 경매일 하동산과 비교). 더 의견이 오면 반영합니다.
 6. **스마트스토어 도구(검토 중):** 매실·깐매실을 스마트스토어에 팔 계획이 있습니다. 네이버 검색광고 API 로 키워드 검색량·순위를 받아 알려 주는 기능은 가능합니다. 가짜 클릭·가짜 리뷰 같은 순위 조작은 만들지 않습니다.
 
 ## 함께 만든 문서

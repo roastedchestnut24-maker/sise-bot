@@ -1,0 +1,21 @@
+name: 점검 (테스트)
+
+# 코드를 올릴 때마다 계산 규칙이 그대로인지 확인합니다.
+# 봇이 매일 올리는 기록(data/, docs/)만 바뀐 커밋에는 돌지 않아요.
+on:
+  push:
+    paths: ["sise/**", "tests/**", ".github/workflows/test.yml"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest
+      - name: 계산 규칙 점검
+        run: python -m pytest -q tests

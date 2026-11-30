@@ -150,6 +150,10 @@ CSS = BASE_CSS + """
 .live i{width:8px;height:8px;border-radius:50%;background:#FF7B73}
 .hero h1{font-size:28px;font-weight:900;line-height:1.25}
 .hero p{margin:0;font-size:14px;line-height:1.6;color:var(--hero-muted)}
+.how>summary{list-style:none;font-size:14px;font-weight:700;color:var(--hero-ink);min-height:36px;display:flex;align-items:center}
+.how>summary::after{content:"▾";margin-left:6px}
+.how[open]>summary::after{content:"▴"}
+.how p{margin-top:2px}
 .fcard{background:var(--surface);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .fcard .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .fcard h2{font-size:22px;font-weight:900}
@@ -163,13 +167,13 @@ CSS = BASE_CSS + """
 .mk{display:flex;flex-direction:column}
 .mk .h,.mk .r{display:grid;grid-template-columns:68px minmax(0,1fr) 80px 76px;gap:10px;align-items:center}
 .mk .n{white-space:nowrap}
-.mk .h{font-size:12px;color:var(--muted);padding-bottom:4px;border-bottom:1px solid var(--line)}
+.mk .h{font-size:13px;color:var(--muted);padding-bottom:4px;border-bottom:1px solid var(--line)}
 .mk .r{font-size:15px;min-height:38px;border-bottom:1px solid var(--line)}
 .mk .r:last-child{border-bottom:0}
 .mk .bar{height:8px;border-radius:4px;background:var(--sunk);overflow:hidden}
 .mk .bar i{display:block;height:100%;border-radius:4px;background:var(--brand-mid)}
 .mk .n,.mk .h span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
-.mk .n small{display:block;font-size:11px;color:var(--muted)}
+.mk .n small{display:block;font-size:12px;color:var(--muted)}
 .mk .my{color:var(--brand);font-weight:700}
 .recent{border-top:1px solid var(--line)}
 .recent>summary{list-style:none;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700;color:var(--brand)}
@@ -178,8 +182,8 @@ CSS = BASE_CSS + """
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
-th{color:var(--muted);font-weight:500;font-size:12px}
-td small{color:var(--muted);font-size:12px}
+th{color:var(--muted);font-weight:500;font-size:13px}
+td small{color:var(--muted);font-size:13px}
 .quiet{background:var(--surface);border-radius:16px;padding:14px 18px;font-size:15px;color:var(--muted)}
 .quiet b{color:var(--ink)}
 .cta{display:block;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;font-weight:700;text-decoration:none}
@@ -198,8 +202,10 @@ def page(day, at, prev_day, items):
            f"<meta name='viewport' content='width=device-width,initial-scale=1'>"
            f"<title>오늘 경매 속보 {day}</title>{FONT}<style>{CSS}</style></head><body><main class='wrap'>",
            f"<section class='hero'><div class='eyebrow'>오늘 경매 속보 {live}</div><h1>{when}</h1>"
-           f"<p>내 시장 {len(MY['markets'])}곳의 오늘 낙찰가예요. 실시간 자료에는 등급이 없어서 <b>등급을 가리지 않은 kg당 평균</b>이에요. "
-           f"{prev_txt}과 같은 방식으로 비교했어요. 등급별 정확한 시세는 내일 아침 정식 보고서에서 확인하세요.</p></section>"]
+           f"<p>내 시장 {len(MY['markets'])}곳의 오늘 낙찰가 · 등급 섞인 kg당 평균 · {prev_txt}과 비교</p>"
+           f"<details class='how'><summary>이 속보 보는 법</summary><p>실시간 경매 자료에는 등급·크기가 나오지 않아서 "
+           f"모든 등급을 섞은 kg당 평균을 보여 드려요. 그래서 정식 보고서보다 등락이 크게 나올 수 있어요. "
+           f"등급별 정확한 시세는 내일 아침 정식 보고서에서 확인하세요.</p></details></section>"]
     quiet = []
     for it in items:
         if not it["pk"]:

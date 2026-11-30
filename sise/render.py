@@ -155,7 +155,7 @@ section{scroll-margin-top:64px}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
 .kpi{background:rgba(255,255,255,.07);border-radius:14px;padding:12px 14px}
 .kpi span{display:block;font-size:13px;color:var(--hero-muted)}
-.kpi b{display:block;font-size:28px;font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums}
+.kpi b{display:block;font-size:28px;font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
 .kpi .ku{color:#FF8F87}.kpi .kd{color:#8DB5F7}
 .mine{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
 .mcard{background:var(--surface);border:2px solid var(--brand);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
@@ -254,7 +254,7 @@ section{scroll-margin-top:64px}
 .off{font-size:14px;color:var(--muted);margin:10px 4px 0}
 @media (max-width:520px){
  .hero{padding:22px 18px 18px;border-radius:20px}.hero h1{font-size:28px}.hero .lead{font-size:18px}
- .kpi{padding:10px 12px}.kpi b{font-size:24px}
+ .kpis{gap:6px}.kpi{padding:10px 10px}.kpi b{font-size:22px}
  .item>summary{grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:12px 14px}
  .item .ic{width:32px;height:32px}.item .ic img{width:24px;height:24px}
  .item .spark.sm{display:none}
@@ -416,8 +416,8 @@ def report_html(r):
         f'<button type="button" aria-pressed="false" data-f="{e(cat)}">{e(cat)}</button>'
         for cat in CATS if any(c["cat"] == cat for c in cards))
     off_html = (f'<p class="off">제철이 아니라 오늘 거래가 없는 품목: {e(", ".join(r["off"]))}</p>' if r.get("off") else "")
-    nav = (('<a href="#mine">내 품목</a>' if r.get("mine") else "") + '<a href="#rank">등락</a><a href="#items">전체 품목</a>'
-           + ('<a href="#alerts">이상거래</a>' if alerts else "") + ('<a href="#market">시장 비교</a>' if feat else ""))
+    nav = (('<a href="#mine">내 품목</a>' if r.get("mine") else "") + '<a href="#rank">등락</a><a href="#items">전체</a>'
+           + ('<a href="#alerts">이상거래</a>' if alerts else "") + ('<a href="#market">시장별</a>' if feat else ""))
     avg_cls = {"up": "ku", "down": "kd"}.get(chg_cls(r["avg"]), "")
     return f"""<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

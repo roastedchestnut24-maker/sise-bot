@@ -19,6 +19,7 @@ from statistics import median
 from . import api
 from .analyze import _match, _num
 from .config import ITEMS, MY, SITE_URL
+from .render import BASE_CSS, FONT
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
@@ -141,67 +142,103 @@ def text_message(day, at, items):
     return text[:200]
 
 
-CSS = """
-body{margin:0;font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:17px;
- background:#f6f4ef;color:#222;line-height:1.5}
-main{max-width:640px;margin:0 auto;padding:16px}
-h1{font-size:22px;margin:4px 0}
-.note{color:#666;font-size:15px}
-.card{background:#fff;border-radius:14px;padding:14px 16px;margin:14px 0;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-.card h2{font-size:20px;margin:0 0 4px}
-.price{font-size:26px;font-weight:700}
-.up{color:#d33}.down{color:#1a6ad6}
-.mine{background:#fff7e0;border-radius:10px;padding:8px 10px;margin:8px 0}
-table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
-th,td{padding:5px 4px;border-bottom:1px solid #eee;text-align:right}
-th:first-child,td:first-child{text-align:left}
-th{color:#777;font-weight:500}
-details summary{cursor:pointer;color:#555;margin-top:8px}
-.none{color:#999}
+CSS = BASE_CSS + """
+.wrap{max-width:680px;margin:0 auto;padding:16px 16px 56px;display:flex;flex-direction:column;gap:14px}
+.hero{background:var(--hero);color:var(--hero-ink);border-radius:22px;padding:22px 20px 18px;display:flex;flex-direction:column;gap:8px}
+.hero .eyebrow{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--hero-muted)}
+.live{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);color:var(--hero-ink);border-radius:999px;padding:2px 10px;font-size:13px}
+.live i{width:8px;height:8px;border-radius:50%;background:#FF7B73}
+.hero h1{font-size:28px;font-weight:900;line-height:1.25}
+.hero p{margin:0;font-size:14px;line-height:1.6;color:var(--hero-muted)}
+.fcard{background:var(--surface);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.fcard .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fcard h2{font-size:22px;font-weight:900}
+.fcard .meta{font-size:13px;color:var(--muted)}
+.big{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.big b{font-size:34px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.big span{font-size:15px;color:var(--muted)}
+.mine{border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.5;background:var(--brand-soft)}
+.mine.none{background:var(--sunk);color:var(--muted);font-size:15px}
+.mine .t{font-size:13px;font-weight:700;color:var(--brand);display:block}
+.mk{display:flex;flex-direction:column}
+.mk .h,.mk .r{display:grid;grid-template-columns:68px minmax(0,1fr) 80px 76px;gap:10px;align-items:center}
+.mk .n{white-space:nowrap}
+.mk .h{font-size:12px;color:var(--muted);padding-bottom:4px;border-bottom:1px solid var(--line)}
+.mk .r{font-size:15px;min-height:38px;border-bottom:1px solid var(--line)}
+.mk .r:last-child{border-bottom:0}
+.mk .bar{height:8px;border-radius:4px;background:var(--sunk);overflow:hidden}
+.mk .bar i{display:block;height:100%;border-radius:4px;background:var(--brand-mid)}
+.mk .n,.mk .h span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
+.mk .n small{display:block;font-size:11px;color:var(--muted)}
+.mk .my{color:var(--brand);font-weight:700}
+.recent{border-top:1px solid var(--line)}
+.recent>summary{list-style:none;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700;color:var(--brand)}
+.recent>summary::after{content:"▾";margin-left:6px}
+.recent[open]>summary::after{content:"▴"}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{color:var(--muted);font-weight:500;font-size:12px}
+td small{color:var(--muted);font-size:12px}
+.quiet{background:var(--surface);border-radius:16px;padding:14px 18px;font-size:15px;color:var(--muted)}
+.quiet b{color:var(--ink)}
+.cta{display:block;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;font-weight:700;text-decoration:none}
+@media (max-width:420px){.mk .h,.mk .r{grid-template-columns:60px minmax(0,1fr) 76px 72px;gap:8px}.big b{font-size:30px}}
 """
 
 
 def page(day, at, prev_day, items):
     e = html.escape
+    d = datetime.strptime(day, "%Y-%m-%d")
+    when = f"{d.month}월 {d.day}일({'월화수목금토일'[d.weekday()]})"
+    live = f"<span class='live'><i></i>{e(at)} 기준</span>" if at != "마감" else "<span class='live'>마감</span>"
+    prev = datetime.strptime(prev_day, "%Y-%m-%d") if prev_day else None
+    prev_txt = f"직전 경매일({prev.month}/{prev.day})" if prev else "직전 경매일"
     out = [f"<!doctype html><html lang='ko'><head><meta charset='utf-8'>"
            f"<meta name='viewport' content='width=device-width,initial-scale=1'>"
-           f"<title>오늘 경매 속보 {day}</title><style>{CSS}</style></head><body><main>",
-           f"<h1>오늘 경매 속보 · {day}</h1>",
-           f"<p class='note'>{at} 기준 · 내 시장 {len(MY['markets'])}곳 · 등급을 가리지 않은 kg당 평균입니다. "
-           f"실시간 경매정보에는 등급·크기가 나오지 않아요. 등락은 직전 경매일({prev_day}) 같은 시장 같은 방식 평균과 비교했어요. "
-           f"등급별 정확한 시세는 내일 아침 정식 보고서에서 확인하세요.</p>"]
+           f"<title>오늘 경매 속보 {day}</title>{FONT}<style>{CSS}</style></head><body><main class='wrap'>",
+           f"<section class='hero'><div class='eyebrow'>오늘 경매 속보 {live}</div><h1>{when}</h1>"
+           f"<p>내 시장 {len(MY['markets'])}곳의 오늘 낙찰가예요. 실시간 자료에는 등급이 없어서 <b>등급을 가리지 않은 kg당 평균</b>이에요. "
+           f"{prev_txt}과 같은 방식으로 비교했어요. 등급별 정확한 시세는 내일 아침 정식 보고서에서 확인하세요.</p></section>"]
+    quiet = []
     for it in items:
-        out.append("<div class='card'>")
-        out.append(f"<h2>{e(it['name'])}</h2>")
         if not it["pk"]:
-            out.append("<p class='none'>오늘 내 시장에서 아직 거래가 없어요.</p></div>")
+            quiet.append(it["name"])
             continue
-        cls = "up" if (it["chg"] or 0) > 0 else ("down" if (it["chg"] or 0) < 0 else "")
-        unit = f" · {it['unit_kg']}kg {_won(it['pk'] * it['unit_kg'])}" if it.get("unit_kg") else ""
-        out.append(f"<div><span class='price'>{_won(it['pk'])}</span>/kg <span class='{cls}'>{_arrow(it['chg'])}</span>{unit}</div>")
-        out.append(f"<div class='note'>물량 {it['kg']:,}kg · {it['n']}건 · 마지막 낙찰 {it['last'] or '-'}"
-                   f"{' · 직전 ' + _won(it['prev']) if it['prev'] else ''}</div>")
+        cls = "up" if (it["chg"] or 0) > 0 else ("down" if (it["chg"] or 0) < 0 else "flat")
+        chip = f"<span class='chip big {cls}'>{_arrow(it['chg'])}</span>" if it["chg"] is not None else ""
+        unit = f"<span>· {it['unit_kg']:g}kg {_won(it['pk'] * it['unit_kg'])}</span>" if it.get("unit_kg") else ""
+        out.append(f"<article class='fcard'><div class='hd'><h2>{e(it['name'])}</h2>{chip}</div>")
+        out.append(f"<div><div class='big'><b>{_won(it['pk'])}</b><span>/kg</span>{unit}</div>"
+                   f"<div class='meta'>물량 {it['kg']:,}kg · {it['n']}건 · 마지막 낙찰 {it['last'] or '-'}"
+                   f"{' · 직전 ' + _won(it['prev']) if it['prev'] else ''}</div></div>")
         if it["mine"]:
             gap = round((it["mine"]["pk"] / it["pk"] - 1) * 100, 1)
-            out.append(f"<div class='mine'>하동산 {_won(it['mine']['pk'])}/kg "
-                       f"(평균보다 {'+' if gap >= 0 else ''}{gap}%) · {it['mine']['kg']:,}kg</div>")
+            gcls = "up" if gap > 0 else ("down" if gap < 0 else "flat")
+            out.append(f"<div class='mine'><span class='t'>하동산</span><b class='num'>{_won(it['mine']['pk'])}</b>/kg · "
+                       f"평균보다 <b class='t-{gcls}'>{'+' if gap >= 0 else ''}{gap}%</b> · {it['mine']['kg']:,}kg</div>")
         else:
             out.append("<div class='mine none'>오늘 하동산 거래는 아직 없어요.</div>")
-        out.append("<table><tr><th>시장</th><th>kg당</th><th>물량</th><th>하동산</th></tr>")
+        top = max((m["pk"] for m in it["markets"]), default=1) or 1
+        out.append("<div class='mk'><div class='h'><span>시장</span><span></span><span>kg당</span><span>하동산</span></div>")
         for m in it["markets"]:
-            out.append(f"<tr><td>{e(m['name'])}</td><td>{_won(m['pk'])}</td><td>{m['kg']:,}kg</td>"
-                       f"<td>{_won(m['mine'])}</td></tr>")
-        out.append("</table>")
+            out.append(f"<div class='r'><span>{e(m['name'])}</span><span class='bar'><i style='width:{m['pk'] / top * 100:.0f}%'></i></span>"
+                       f"<span class='n'>{_won(m['pk'])}<small>{m['kg']:,}kg</small></span>"
+                       f"<span class='n{' my' if m['mine'] else ''}'>{_won(m['mine'])}</span></div>")
+        out.append("</div>")
         if it["recent"]:
-            out.append("<details><summary>하동산 최근 낙찰 보기</summary><table>"
+            out.append("<details class='recent'><summary>하동산 최근 낙찰 보기</summary><table>"
                        "<tr><th>시각</th><th>시장·법인</th><th>포장</th><th>상자당</th><th>kg당</th></tr>")
             for r in it["recent"]:
-                out.append(f"<tr><td>{r['t']}</td><td>{e(r['m'] or '')}<br><span class='note'>{e(r['c'] or '')} "
-                           f"{e(r['v'] or '')}</span></td><td>{r['each']:g}kg×{r['n']}</td>"
+                out.append(f"<tr><td>{r['t']}</td><td>{e(r['m'] or '')}<br><small>{e(r['c'] or '')} "
+                           f"{e(r['v'] or '')}</small></td><td>{r['each']:g}kg×{r['n']}</td>"
                            f"<td>{_won(r['prc'])}</td><td>{_won(r['pk'])}</td></tr>")
             out.append("</table></details>")
-        out.append("</div>")
-    out.append("<p class='note'>자료: 한국농수산식품유통공사 실시간 경매정보 (공공데이터포털)</p></main></body></html>")
+        out.append("</article>")
+    if quiet:
+        out.append(f"<div class='quiet'>오늘 내 시장에서 아직 거래가 없는 품목: <b>{e(', '.join(quiet))}</b></div>")
+    out.append(f"<a class='cta' href='./'>전체 품목 정식 보고서 보기 →</a>"
+               "<footer>자료: 한국농수산식품유통공사 실시간 경매정보 (공공데이터포털)</footer></main></body></html>")
     return "".join(out)
 
 

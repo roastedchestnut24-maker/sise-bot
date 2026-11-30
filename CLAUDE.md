@@ -104,6 +104,8 @@ python -m sise.probe [날짜]              # 실시간 경매정보 항목 보�
 - **같은 이름의 함수 두 개(`_top`)** 때문에 보고서가 통째로 실패한 적이 있습니다. 지금은 `_top` / `_share` 로 나눴습니다. 올리기 전에 `python -m sise.run build --demo` 와 실제 자료로 한 번 돌려 보세요. **테스트가 없습니다. 만들면 좋습니다.**
 - 저장소는 봇이 매일 커밋합니다. 작업 전에 `git pull` 부터 하세요.
 - 카드 PNG 가 넘치지 않게, 내 품목 상자가 있을 때는 타일을 숨깁니다.
+- 화면 색·글꼴은 `render.BASE_CSS` 한 곳에 있고 속보(`flash.py`)도 같이 씁니다. 웹 화면은 휴대폰 어두운 모드를 따르고, 카드 PNG 는 늘 밝은 색(`render.UP/DOWN/BRAND` 등)으로 그립니다.
+- 보고서의 품목은 한 줄 목록이고 누르면 등급별 가격·흐름·이상거래 설명이 펼쳐집니다. 이름 찾기 칸과 분류 버튼이 있습니다.
 - 카카오 로그인(redirect `https://localhost:3000`)은 주소창이 있는 일반 브라우저에서 해야 code 를 복사할 수 있습니다.
 - Actions 에서 `actions/checkout@v4`, `actions/setup-python@v5` 의 Node 20 경고가 뜹니다. 아직 동작합니다.
 - 제철 품목 중 두릅·쑥·머위·블루베리·옥수수는 API 의 실제 이름을 아직 확인하지 못했습니다. 철이 오면 `data/catalog.json` 을 보고 `mid`/`small` 을 맞추세요.

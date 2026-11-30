@@ -146,34 +146,34 @@ CSS = BASE_CSS + """
 .wrap{max-width:680px;margin:0 auto;padding:16px 16px 56px;display:flex;flex-direction:column;gap:14px}
 .hero{background:var(--hero);color:var(--hero-ink);border-radius:22px;padding:22px 20px 18px;display:flex;flex-direction:column;gap:8px}
 .hero .eyebrow{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--hero-muted)}
-.live{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);color:var(--hero-ink);border-radius:999px;padding:2px 10px;font-size:13px}
+.live{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);color:var(--hero-ink);border-radius:999px;padding:2px 10px;font-size:14px}
 .live i{width:8px;height:8px;border-radius:50%;background:#FF7B73}
 .hero h1{font-size:28px;font-weight:900;line-height:1.25}
 .hero p{margin:0;font-size:14px;line-height:1.6;color:var(--hero-muted)}
-.how>summary{list-style:none;font-size:14px;font-weight:700;color:var(--hero-ink);min-height:36px;display:flex;align-items:center}
+.how>summary{list-style:none;font-size:15px;font-weight:700;color:var(--hero-ink);min-height:44px;display:flex;align-items:center}
 .how>summary::after{content:"▾";margin-left:6px}
 .how[open]>summary::after{content:"▴"}
 .how p{margin-top:2px}
 .fcard{background:var(--surface);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .fcard .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .fcard h2{font-size:22px;font-weight:900}
-.fcard .meta{font-size:13px;color:var(--muted)}
+.fcard .meta{font-size:14px;color:var(--muted)}
 .big{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .big b{font-size:34px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
 .big span{font-size:15px;color:var(--muted)}
 .mine{border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.5;background:var(--brand-soft)}
 .mine.none{background:var(--sunk);color:var(--muted);font-size:15px}
-.mine .t{font-size:13px;font-weight:700;color:var(--brand);display:block}
+.mine .t{font-size:14px;font-weight:700;color:var(--brand);display:block}
 .mk{display:flex;flex-direction:column}
 .mk .h,.mk .r{display:grid;grid-template-columns:68px minmax(0,1fr) 80px 76px;gap:10px;align-items:center}
 .mk .n{white-space:nowrap}
-.mk .h{font-size:13px;color:var(--muted);padding-bottom:4px;border-bottom:1px solid var(--line)}
+.mk .h{font-size:14px;color:var(--muted);padding-bottom:4px;border-bottom:1px solid var(--line)}
 .mk .r{font-size:15px;min-height:38px;border-bottom:1px solid var(--line)}
 .mk .r:last-child{border-bottom:0}
 .mk .bar{height:8px;border-radius:4px;background:var(--sunk);overflow:hidden}
 .mk .bar i{display:block;height:100%;border-radius:4px;background:var(--brand-mid)}
 .mk .n,.mk .h span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
-.mk .n small{display:block;font-size:12px;color:var(--muted)}
+.mk .n small{display:block;font-size:13px;color:var(--muted)}
 .mk .my{color:var(--brand);font-weight:700}
 .recent{border-top:1px solid var(--line)}
 .recent>summary{list-style:none;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700;color:var(--brand)}
@@ -182,8 +182,8 @@ CSS = BASE_CSS + """
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
-th{color:var(--muted);font-weight:500;font-size:13px}
-td small{color:var(--muted);font-size:13px}
+th{color:var(--muted);font-weight:500;font-size:14px}
+td small{color:var(--muted);font-size:14px}
 .quiet{background:var(--surface);border-radius:16px;padding:14px 18px;font-size:15px;color:var(--muted)}
 .quiet b{color:var(--ink)}
 .cta{display:block;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;font-weight:700;text-decoration:none}

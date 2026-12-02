@@ -246,17 +246,18 @@ def build(demo=False, day=None):
     downs = [f"{c['name']} {render.chg_text(c['chg'])}" for c in report["downs"][:1]]
     mine_lines = []
     for m in report["mine"][:3]:
-        line = f"{m['name']} {render.won(m['price'])}({m['unit_kg']:g}kg) {render.chg_text(m['chg'])}"
+        chg = "물량 적음" if m["thin"] else render.chg_text(m["chg"])
+        line = f"{m['name']} {render.won(m['price'])}({m['unit_kg']:g}kg) {chg}"
         if m["best"]:
-            line += f" · {m['best']['market']} 최고"
+            line += f", {m['best']['market']} 최고"
         mine_lines.append(line)
     latest = {
         "ymd": today_ymd,
         "title": f"{render.date_label(today_ymd)} 농산물 시세",
         "description": ("\n".join(mine_lines) + "\n" if mine_lines else "")
-                       + f"오른 품목 {report['up_count']} · 내린 품목 {report['down_count']}\n"
+                       + f"오른 품목 {report['up_count']}, 내린 품목 {report['down_count']}\n"
                        + ", ".join(ups + downs)
-                       + (f"\n⚠ 이상거래 {len(report['flagged'])}건 분석" if report.get("flagged") else ""),
+                       + (f"\n이상거래 {len(report['flagged'])}건은 보고서에 원인 설명" if report.get("flagged") else ""),
         "card_url": urls["card"],
         "report_url": urls["report"],
     }

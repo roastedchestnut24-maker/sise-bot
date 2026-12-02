@@ -135,14 +135,14 @@ def text_message(day, at, items):
         else:
             s = f"{it['name']} 전체 {_won(it['pk'])} {_arrow(it['chg'])}".rstrip()
         if len(it["markets"]) > 1:
-            s += f" · 최고 {it['markets'][0]['name']}"
+            s += f", 최고 {it['markets'][0]['name']}"
         lines.append(s)
     none = [it["name"] for it in items if not it["pk"]]
     if none:
         lines.append("거래 없음: " + "·".join(none))
     text = "\n".join(lines)
     while len(text) > 200 and len(lines) > 2:
-        lines = [l.split(" · ")[0] for l in lines] if any(" · " in l for l in lines) else lines[:-1]
+        lines = [l.split(", 최고")[0] for l in lines] if any(", 최고" in l for l in lines) else lines[:-1]
         text = "\n".join(lines)
     return text[:200]
 
@@ -176,7 +176,7 @@ CSS = BASE_CSS + """
 .mk .bar{height:5px;background:var(--sunk);overflow:hidden}
 .mk .bar i{display:block;height:100%;background:var(--brand-mid)}
 .mk .n,.mk .h span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
-.mk .n small{display:block;font-size:13px;color:var(--muted)}
+.mk .n small{display:block;font-size:14px;color:var(--muted)}
 .mk .my{color:var(--brand);font-weight:700}
 .recent>summary{list-style:none;min-height:44px;display:flex;align-items:center;font-size:15px;color:var(--brand);text-decoration:underline;text-underline-offset:4px}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
@@ -215,7 +215,7 @@ def page(day, at, prev_day, items):
             return "up" if (c or 0) > 0 else ("down" if (c or 0) < 0 else "flat")
 
         def box(pk):
-            return f"<span>{it['unit_kg']:g}kg 상자 {_won(pk * it['unit_kg'])}</span>" if it.get("unit_kg") else ""
+            return f"<span>{it['unit_kg']:g}kg 상자 {_won(pk * it['unit_kg'])}</span>" if (it.get("unit_kg") or 1) != 1 else ""
         meta = (f"물량 {it['kg']:,}kg, {it['n']}건, 마지막 낙찰 {it['last'] or '-'}"
                 f"{', 직전 경매일 ' + _won(it['prev']) if it['prev'] else ''}")
         mn = it["mine"]

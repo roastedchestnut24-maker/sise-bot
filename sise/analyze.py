@@ -440,14 +440,17 @@ def build(today_ymd, today, prev, history, last_year=None):
     flat = [c for c in priced if c["chg"] == 0]
     avg = sum(c["chg"] for c in priced) / len(priced) if priced else 0.0
 
+    # 한 줄 요약에는 이상거래 표시가 붙은 품목을 쓰지 않습니다 (값이 잘못 들어왔을 수 있어서)
+    clean_up = [c for c in ups if not c["notes"]]
+    clean_down = [c for c in downs if not c["notes"]]
     parts = []
-    if ups:
-        names = "·".join(c["name"] for c in ups[:2])
+    if clean_up:
+        names = "·".join(c["name"] for c in clean_up[:2])
         parts.append(f"{josa(names, '이', '가')} 크게 올랐어요")
-    if downs:
-        names = "·".join(c["name"] for c in downs[:2])
-        parts.append(f"{josa(names, '은', '는')} 내림세예요")
-    headline = ". ".join(parts) + "." if parts else "전일과 비교할 데이터가 아직 없어요. 내일부터 등락이 표시돼요."
+    if clean_down:
+        names = "·".join(c["name"] for c in clean_down[:2])
+        parts.append(f"{josa(names, '은', '는')} 많이 내렸어요")
+    headline = ". ".join(parts) + "." if parts else "전 거래일 기록이 없어 오늘은 등락을 비교하지 못했어요."
 
     # ── 내 품목 ──
     by_name = {c["name"]: c for c in cards}

@@ -114,9 +114,9 @@ p{margin:0}
 .chip.up,.t-up{color:var(--up)}
 .chip.down,.t-down{color:var(--down)}
 .chip.flat,.t-flat{color:var(--muted)}
-.badge{display:inline-block;font-size:13px;font-weight:700;border:1px solid currentColor;border-radius:3px;padding:0 5px;line-height:20px;white-space:nowrap;vertical-align:middle}
+.badge{display:inline-block;font-size:14px;font-weight:700;border:1px solid currentColor;border-radius:3px;padding:0 5px;line-height:20px;white-space:nowrap;vertical-align:middle}
 .badge.warn{color:var(--warn)}
-.badge.thin{color:var(--faint)}
+.badge.thin{color:var(--muted)}
 .badge.mine{color:var(--brand)}
 .panel{background:var(--surface);border-radius:6px;padding:18px 20px;border:1px solid var(--line)}
 .rt{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
@@ -166,6 +166,7 @@ section{scroll-margin-top:64px}
 .mi .pr b{font-size:36px;font-weight:700;line-height:1.1;letter-spacing:-.02em}
 .mi .say{font-size:16px;line-height:1.6}
 .mi .say b{font-weight:700}
+.mi .warn-note{color:var(--warn);font-size:15px}
 .mi .org{font-size:15px;line-height:1.6;color:var(--muted);border-left:3px solid var(--brand);padding-left:10px}
 .mi .org strong{color:var(--brand)}
 .mi .org b{color:var(--ink)}
@@ -230,7 +231,7 @@ section{scroll-margin-top:64px}
 .aitem{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;font-size:15px;line-height:1.6;border-top:1px solid var(--line);padding:10px 0}
 .aitem:first-child{border-top:0;padding-top:0}
 .aitem a{font-weight:700;color:var(--ink);display:flex;align-items:flex-start;min-height:44px;text-underline-offset:4px}
-.kind{display:inline-block;font-size:13px;font-weight:700;color:var(--warn);margin-right:6px}
+.kind{display:inline-block;font-size:14px;font-weight:700;color:var(--warn);margin-right:6px}
 .mrow{display:grid;grid-template-columns:76px minmax(0,1fr) 88px;align-items:center;gap:12px;font-size:16px;min-height:36px}
 .mrow .tr{height:14px;background:var(--sunk);overflow:hidden}
 .mrow .tr i{display:block;height:100%;background:var(--brand-mid)}
@@ -285,19 +286,22 @@ def mine_section(r):
     cost = f"수수료 {fee * 100:g}%" + ("와 운송비" if r.get("has_freight") else "")
     rows = []
     for m in r["mine"]:
+        shaky = m["thin"]
         say = ""
         if m["best"]:
             b = m["best"]
-            say = (f'<p class="say">내 시장 중 {e(josa(b["market"], "이", "가"))} <b>{won(b["price"])}</b>으로 가장 높았어요. '
-                   f'{e(cost)}를 빼면 <b>{won(b["net"])}</b> 정도 남아요.</p>')
+            say = (f'<p class="say">내 시장 최고는 {e(b["market"])} <b>{won(b["price"])}</b>. '
+                   f'{e(cost)} 빼면 <b>{won(b["net"])}</b> 남음.</p>')
+        if shaky:
+            say = '<p class="say warn-note">기준 등급 거래가 1톤이 안 돼서 값이 크게 튈 수 있어요.</p>' + say
         org = ""
         o = m.get("origin")
         if o:
-            more = "높아요" if o["prem"] >= 0 else "낮아요"
+            more = "높음" if o["prem"] >= 0 else "낮음"
             where = ", ".join(f'{e(x)} {won(p * m["unit_kg"])}' for x, p, _ in o["markets"])
-            org = (f'<p class="org"><strong>{e(r.get("my_origin") or "내 산지")}산</strong>은 전국 평균보다 '
-                   f'<b class="t-{"up" if o["prem"] >= 0 else "down"}">{abs(o["prem"]):.0f}% {more}</b>. '
-                   f'kg당 {won(o["per_kg"])}, {o["kg"] / 1000:.1f}톤 나왔어요.<br>{where} ({m["unit_kg"]:g}kg으로 환산)</p>')
+            org = (f'<p class="org"><strong>{e(r.get("my_origin") or "내 산지")}산</strong> kg당 {won(o["per_kg"])}, 전국 평균보다 '
+                   f'<b class="t-{"up" if o["prem"] >= 0 else "down"}">{abs(o["prem"]):.0f}% {more}</b> ({o["kg"] / 1000:.1f}톤)<br>'
+                   f'시장별 {m["unit_kg"]:g}kg 값: {where}</p>')
         rt = (r.get("retail") or {}).get(m["name"])
         if rt:
             org += (f'<p class="say muted">마트 소매가 {won(rt["price"])}'
@@ -307,15 +311,17 @@ def mine_section(r):
         opts = f'<details class="opts"><summary>다른 내 시장 {len(rest)}곳 값</summary>{opts}</details>' if rest else ""
         badges = ('<span class="badge warn">이상거래</span>' if m["notes"] else "") + \
                  ('<span class="badge thin">물량 적음</span>' if m["thin"] else "")
+        # 물량이 적으면 등락을 회색으로 낮춰 크게 강조하지 않습니다
+        chg_html = f'<span class="chip big flat">{chg_text(m["chg"])}</span>' if shaky else chip(m["chg"], big=True)
         rows.append(
             f'<article class="mi"><div class="hd"><h3>{e(m["name"])}</h3><span class="sp">{e(m["base"])} {m["unit_kg"]:g}kg</span>{badges}</div>'
-            f'<div class="pr"><b>{won(m["price"])}</b>{chip(m["chg"], big=True)}</div>'
+            f'<div class="pr"><b>{won(m["price"])}</b>{chg_html}</div>'
             f'{say}{org}{opts}</article>')
     off = (f'<p class="off">오늘 거래가 없는 내 품목: {e(", ".join(r["mine_off"]))}</p>'
            if r.get("mine_off") else "")
     return (f'<section id="mine"><div class="sec-h"><h2>내 품목</h2><p>기준 등급, 전 거래일과 비교</p></div>'
             f'<div class="mine">{"".join(rows)}</div>{off}'
-            f'<p class="small">남는 금액은 경락가에서 {e(cost)}를 뺀 추정이에요. 실제 정산서와 다를 수 있어요.</p></section>')
+            f'<p class="small">남는 금액은 경락가에서 {e(cost)}를 뺀 추정이라 실제 정산서와 다를 수 있어요.</p></section>')
 
 
 def retail_section(r):
@@ -416,13 +422,13 @@ def report_html(r):
             f'<div class="aitem"><a href="#{_item_id(c)}" data-open="{_item_id(c)}">{e(c["name"])}</a><div>' + "<br>".join(
                 f'<span class="kind">{e(n["kind"])}</span>{e(n["title"])}' for n in c["notes"]) + '</div></div>'
             for c in r["flagged"])
-        alerts = (f'<section id="alerts"><div class="sec-h"><h2>이상거래 {len(r["flagged"])}개 품목</h2><p>이름을 누르면 원인이 나와요</p></div>'
+        alerts = (f'<section id="alerts"><div class="sec-h"><h2>이상거래 {len(r["flagged"])}개 품목</h2><p>품목 이름을 누르면 원인</p></div>'
                   f'<div class="panel"><p class="muted" style="font-size:15px;margin:0 0 12px">낮은 등급이 더 비싸거나, 하루 25% 넘게 움직였거나, 한 시장만 값이 튄 품목이에요.</p>'
                   f'<div class="alist">{arows}</div></div></section>')
 
     tab_btns = '<button type="button" aria-pressed="true" data-f="전체">전체</button>' + "".join(
         f'<button type="button" aria-pressed="false" data-f="{e(cat)}">{e(cat)}</button>'
-        for cat in CATS if any(c["cat"] == cat for c in cards))
+        for cat in sorted(CATS, key=lambda x: x != "특작") if any(c["cat"] == cat for c in cards))   # 내 품목이 있는 특작을 앞에
     off_html = (f'<p class="off">오늘 거래가 없는 품목: {e(", ".join(r["off"]))}</p>' if r.get("off") else "")
     nav = (('<a href="#mine">내 품목</a>' if r.get("mine") else "") + '<a href="#rank">등락</a><a href="#items">전체</a>'
            + ('<a href="#alerts">이상거래</a>' if alerts else "") + ('<a href="#market">시장별</a>' if feat else "") + ('<a href="#retail">소매가</a>' if r.get("retail") else ""))
@@ -439,13 +445,13 @@ def report_html(r):
 <header class="head">
 <h1>{e(day_long)}<br>농산물 도매시세</h1>
 <p class="lead">{e(r['headline'])}</p>
-<p class="sum">전국 공영도매시장 {r['item_count']}개 품목 중 <b class="t-up">{r['up_count']}개 올랐고</b> <b class="t-down">{r['down_count']}개 내렸어요</b>.
-평균 등락은 <b class="t-{chg_cls(r['avg'])}">{chg_text(r['avg'], False)}</b>. 전 거래일과 품목마다 같은 등급끼리 비교했어요.</p>
+<p class="sum">전국 공영도매시장 {r['item_count']}개 품목 중 <b class="t-up">{r['up_count']}개 오름</b>, <b class="t-down">{r['down_count']}개 내림</b>, 평균 <b class="t-{chg_cls(r['avg'])}">{chg_text(r['avg'], False)}</b>.
+전 거래일과 같은 등급끼리 비교했어요.</p>
 </header>
 {mine_section(r)}
 {movers}
 <section id="items">
-<div class="sec-h"><h2>품목별 시세</h2><p>누르면 등급별 가격과 흐름</p></div>
+<div class="sec-h"><h2>품목별 시세</h2><p>품목을 누르면 등급별 값과 7일 흐름</p></div>
 <div class="tools">
 <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
 <input id="q" type="search" placeholder="품목 이름 찾기 (예: 밤, 사과)" aria-label="품목 이름 찾기" autocomplete="off"></label>
@@ -526,8 +532,9 @@ def card_html(r):
         f'<div style="display:flex;align-items:baseline;gap:10px;white-space:nowrap"><span style="font-family:\'Gowun Batang\',serif;font-size:{nm_px}px;font-weight:700">{e(m["name"])}</span>'
         f'<span style="font-size:15px;color:{MUTED}">{e(m["base"])} {m["unit_kg"]:g}kg</span></div>'
         f'<div style="display:flex;align-items:baseline;gap:14px"><span style="font-size:{pr_px}px;font-weight:700;letter-spacing:-.02em">{won(m["price"])}</span>'
-        f'<span style="font-size:20px;font-weight:700;color:{chg_color(m["chg"])};white-space:nowrap">{chg_text(m["chg"])}</span></div>'
-        f'<div style="text-align:right;font-size:15px;line-height:1.4;color:{MUTED}">'
+        + (f'<span style="font-size:18px;color:{MUTED};white-space:nowrap">물량 적음</span></div>' if m["thin"] else
+           f'<span style="font-size:20px;font-weight:700;color:{chg_color(m["chg"])};white-space:nowrap">{chg_text(m["chg"])}</span></div>')
+        + f'<div style="text-align:right;font-size:15px;line-height:1.4;color:{MUTED}">'
         f'{("최고 " + e(m["best"]["market"]) + "<br><b style=\"font-size:18px;color:" + INK + "\">" + won(m["best"]["price"]) + "</b>") if m["best"] else ""}</div></div>'
         for i, m in enumerate(mine))
     mine_box = (f'<div style="display:flex;flex-direction:column">'

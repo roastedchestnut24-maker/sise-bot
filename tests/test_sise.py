@@ -181,3 +181,21 @@ def test_소매가가_있으면_보고서에_표가_생긴다():
     r["retail"] = {"밤": {"kamis": "밤", "price": 12000, "unit": "1kg", "day": "2026-11-27", "month_ago": None}}
     page = render.report_html(r)
     assert page.count("마트 소매가") == 2          # 내 품목 상자 + 소매가 표
+
+
+# ── 화면 점검 (오해하기 쉬운 숫자) ──────────────────────────────
+
+def test_한줄_요약에_이상거래_품목은_안_쓴다():
+    hist = run.demo_history()
+    r = analyze.build(hist[-1][0], hist[-1][1], hist[-2][1], hist)
+    flagged = {c["name"] for c in r["flagged"]}
+    assert not any(n in r["headline"] for n in flagged if n in {c["name"] for c in r["ups"][:2] + r["downs"][:2]})
+
+
+def test_물량_적은_내_품목은_등락을_회색으로():
+    prev = _day(5000, 4000, kg_tuk=500, kg_sang=100)
+    today = _day(9000, 4000, kg_tuk=500, kg_sang=100)
+    r = analyze.build("2026-11-27", today, prev, [("2026-11-26", prev), ("2026-11-27", today)])
+    page = render.report_html(r)
+    assert 'chip big flat">▲ 80.0%' in page and "1톤이 안 돼서" in page
+    assert "물량 적음" in render.card_html(r)

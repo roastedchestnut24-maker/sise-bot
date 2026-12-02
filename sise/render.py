@@ -13,12 +13,12 @@ from .analyze import josa
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 # 카드 PNG(밝은 색 고정)에 쓰는 색. 웹 화면은 아래 CSS 변수(--up, --down)를 씁니다.
-UP, DOWN, BRAND, INK, MUTED, PAPER = "#C4241C", "#1A56B0", "#7B3F1E", "#17191C", "#575D64", "#FFFFFF"
+UP, DOWN, BRAND, INK, MUTED, PAPER = "#C4241C", "#1A56B0", "#1F5D3D", "#17251D", "#4F5D55", "#FFFDF8"
 LINE, RULE = "#DCDEDA", "#B9BDB8"
 WEEK = "월화수목금토일"
 
-FONT = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700'
-        '&family=Gowun+Batang:wght@700&display=swap">')
+FONT = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@800&display=swap">'
+        '<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">')
 
 
 def e(s):
@@ -31,8 +31,10 @@ def won(v):
 
 def chg_text(c, space=True):
     if c is None:
-        return "–"
-    arrow = "▲" if c > 0 else ("▼" if c < 0 else "–")
+        return "비교 없음"
+    if c == 0:
+        return "변동 없음"
+    arrow = "▲" if c > 0 else "▼"
     return f"{arrow}{' ' if space else ''}{abs(c):.1f}%"
 
 
@@ -83,183 +85,207 @@ def spark_svg(c, small=False):
             f'stroke-linecap="round" vector-effect="non-scaling-stroke"/>{dot}</svg>')
 
 
-# 보고서와 속보가 함께 쓰는 색·글꼴·기본 모양. 흰 종이 장부처럼: 밤색 한 가지, 오름 빨강·내림 파랑.
+# 보고서와 속보가 함께 쓰는 색·글꼴·기본 모양. 앱 화면: 숲색 바탕 위 흰 카드, 아래 탭 막대.
+# 보고서와 속보가 함께 쓰는 색·글꼴·기본 모양. 앱 화면: 숲색 바탕 위 흰 카드, 아래 탭 막대.
 BASE_CSS = """
+/* Hallmark · redesign: full · scope: app · theme: squeeze (dealt 2/3, palette and surfaces only; Korean faces swapped in) · shape: app screen
+   critique: a phone app for one farm family; the signature is the my-crops board, white cards on a forest-green ground */
+/* Hallmark · waive 26b · no control on these pages can be disabled · search, filter chips and links only */
 :root{color-scheme:light;
- --bg:#ECEDEA;--surface:#FFFFFF;--sunk:#F4F4F2;--ink:#17191C;--muted:#575D64;--faint:#8B9096;--line:#DCDEDA;--rule:#B9BDB8;
- --brand:#7B3F1E;--brand-ink:#FFFFFF;--brand-soft:#F5ECE5;--brand-mid:#C8A48B;
- --up:#C4241C;--up-soft:#FBEAE8;--down:#1A56B0;--down-soft:#E7EEF8;--flat-soft:#EEEEEC;
- --warn:#865600;--warn-soft:#FBF1DC;--warn-line:#E7CF9C}
+ --g:#1F5D3D;--g2:#2A6B4A;--g3:#174B31;--on-g:#FFFDF8;--on-g-muted:#D3E6D9;
+ --bg:var(--g);--surface:#FFFDF8;--sunk:#F2EFE6;--ink:#17251D;--muted:#4F5D55;--faint:#6F7B74;--line:#E5E1D6;--rule:#C9C5B8;
+ --brand:#1F5D3D;--brand-ink:#FFFDF8;--brand-soft:#E6F0E8;--brand-mid:#8FB89C;
+ --accent:#F5B48A;--accent-ink:#46260F;--focus:#E9C547;
+ --up:#C4241C;--up-soft:#FBE9E7;--down:#1A56B0;--down-soft:#E6EEF9;--flat-soft:#EEEBE3;
+ --warn:#865600;--warn-soft:#FBF0D9;--warn-line:#E7CF9C;
+ --shadow-card:0 12px 28px -18px rgb(10 40 25 / .55);
+ --font-display:"Gabarito","Pretendard Variable","Pretendard",-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;
+ --font-body:"Pretendard Variable","Pretendard",-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;
+ --radius-card:24px;--radius-control:16px;--radius-pill:999px;--dur-micro:90ms;--dur-short:160ms}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
- --bg:#121416;--surface:#1B1E21;--sunk:#23272A;--ink:#ECEEF0;--muted:#A3A9AF;--faint:#7A8086;--line:#2D3135;--rule:#454A4F;
- --brand:#E2B48E;--brand-ink:#1B1E21;--brand-soft:#2C2520;--brand-mid:#7C5A43;
- --up:#FF7068;--up-soft:#3A1D1B;--down:#80A9F0;--down-soft:#1A2538;--flat-soft:#2A2D30;
- --warn:#EDB85E;--warn-soft:#33291A;--warn-line:#5A4622}}
+ --g:#0F2819;--g2:#183824;--g3:#0A1D12;--on-g:#EAF2EC;--on-g-muted:#AFC7B7;
+ --surface:#17231C;--sunk:#1F2C24;--ink:#E9EFEA;--muted:#A9B5AD;--faint:#8A968E;--line:#26352C;--rule:#3A4B40;
+ --brand:#9FD3AE;--brand-ink:#0F2819;--brand-soft:#1E3326;--brand-mid:#3F6B4E;
+ --up:#FF7B71;--up-soft:#3A1D1B;--down:#8AB0F6;--down-soft:#1A2538;--flat-soft:#25302A;
+ --warn:#EDB85E;--warn-soft:#33291A;--warn-line:#5A4622;--shadow-card:none}}
 :root[data-theme="dark"]{color-scheme:dark;
- --bg:#121416;--surface:#1B1E21;--sunk:#23272A;--ink:#ECEEF0;--muted:#A3A9AF;--faint:#7A8086;--line:#2D3135;--rule:#454A4F;
- --brand:#E2B48E;--brand-ink:#1B1E21;--brand-soft:#2C2520;--brand-mid:#7C5A43;
- --up:#FF7068;--up-soft:#3A1D1B;--down:#80A9F0;--down-soft:#1A2538;--flat-soft:#2A2D30;
- --warn:#EDB85E;--warn-soft:#33291A;--warn-line:#5A4622}
+ --g:#0F2819;--g2:#183824;--g3:#0A1D12;--on-g:#EAF2EC;--on-g-muted:#AFC7B7;
+ --surface:#17231C;--sunk:#1F2C24;--ink:#E9EFEA;--muted:#A9B5AD;--faint:#8A968E;--line:#26352C;--rule:#3A4B40;
+ --brand:#9FD3AE;--brand-ink:#0F2819;--brand-soft:#1E3326;--brand-mid:#3F6B4E;
+ --up:#FF7B71;--up-soft:#3A1D1B;--down:#8AB0F6;--down-soft:#1A2538;--flat-soft:#25302A;
+ --warn:#EDB85E;--warn-soft:#33291A;--warn-line:#5A4622;--shadow-card:none}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans KR',-apple-system,'Apple SD Gothic Neo',sans-serif;
- font-size:17px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
+body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:17px;line-height:1.55;
+ word-break:keep-all;overflow-wrap:anywhere;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 a{color:var(--brand)}
-h1,h2,h3{margin:0;font-family:'Gowun Batang',serif;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+h1,h2,h3{margin:0;font-family:var(--font-display);font-weight:800;letter-spacing:-.02em;line-height:1.2;text-wrap:balance;min-width:0;overflow-wrap:break-word}
 p{margin:0}
 .num,b{font-variant-numeric:tabular-nums}
 .muted{color:var(--muted)}
-.chip{display:inline-block;font-size:16px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-.chip.big{font-size:19px}
-.chip.up,.t-up{color:var(--up)}
-.chip.down,.t-down{color:var(--down)}
-.chip.flat,.t-flat{color:var(--muted)}
-.badge{display:inline-block;font-size:14px;font-weight:700;border:1px solid currentColor;border-radius:3px;padding:0 5px;line-height:20px;white-space:nowrap;vertical-align:middle}
-.badge.warn{color:var(--warn)}
-.badge.thin{color:var(--muted)}
-.badge.mine{color:var(--brand)}
-.panel{background:var(--surface);border-radius:6px;padding:18px 20px;border:1px solid var(--line)}
+.fig{font-family:var(--font-display);font-weight:800;letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums}
+.chip{display:inline-flex;align-items:center;font-size:15px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;border-radius:var(--radius-pill);padding:4px 12px}
+.chip.big{font-size:17px;padding:4px 12px}
+.chip.up{color:var(--up);background:var(--up-soft)}
+.chip.down{color:var(--down);background:var(--down-soft)}
+.chip.flat{color:var(--muted);background:var(--flat-soft)}
+.t-up{color:var(--up)}.t-down{color:var(--down)}.t-flat{color:var(--muted)}
+.badge{display:inline-block;font-size:14px;font-weight:700;border-radius:var(--radius-pill);padding:0 8px;line-height:24px;white-space:nowrap;vertical-align:middle}
+.badge.warn{color:var(--warn);background:var(--warn-soft)}
+.badge.thin{color:var(--muted);background:var(--flat-soft)}
+.badge.mine{color:var(--brand-ink);background:var(--brand)}
+.card,.panel{background:var(--surface);color:var(--ink);border-radius:var(--radius-card);padding:20px;box-shadow:var(--shadow-card)}
 .rt{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
-.rt th,.rt td{padding:9px 4px;border-bottom:1px solid var(--line);text-align:left}
-.rt th{font-size:14px;font-weight:500;color:var(--muted);border-bottom-color:var(--rule)}
+.rt th,.rt td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
+.rt th{font-size:14px;font-weight:500;color:var(--muted)}
 .rt .r{text-align:right}
-.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 2px 12px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
-.sec-h h2{font-size:22px}
-.sec-h p{font-size:14px;color:var(--muted);text-align:right}
+.sec-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin:0 4px 12px;color:var(--on-g)}
+.sec-h h2{font-size:22px;white-space:nowrap}
+.sec-h p{font-size:14px;color:var(--on-g-muted)}
 .spark{display:block;width:100%;max-width:340px;height:56px}
 .spark.sm{width:64px;height:24px}
 .spark polyline{stroke:var(--muted)}
 .spark.up polyline{stroke:var(--up)}.spark.down polyline{stroke:var(--down)}
 .spark .sdot{fill:var(--muted)}.spark.up .sdot{fill:var(--up)}.spark.down .sdot{fill:var(--down)}
-.nospark{font-size:14px;color:var(--muted);padding:6px 0}
+.nospark{font-size:14px;color:var(--muted);padding:8px 0}
 details>summary{cursor:pointer}
 details>summary::-webkit-details-marker{display:none}
-:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:3px}
-footer{font-size:14px;line-height:1.7;color:var(--muted);padding:8px 2px}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:12px;transition:none}
+.appbar{position:sticky;top:0;z-index:10;background:var(--g);color:var(--on-g)}
+.appbar .in{max-width:760px;margin:0 auto;padding:8px 16px 0;display:flex;flex-direction:column;gap:4px}
+.appbar .ttl{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:12px}
+.appbar .ttl b{font-family:var(--font-display);font-size:20px;font-weight:800;letter-spacing:-.02em}
+.appbar .ttl span{font-size:15px;color:var(--on-g-muted)}
+.seg{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 0 12px}
+.seg a{flex:none;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:var(--radius-pill);background:var(--g2);color:var(--on-g);
+ font-size:15px;font-weight:700;text-decoration:none;transition:background-color var(--dur-short)}
+.seg a:hover{background:var(--g3)}
+.seg a:active{transform:translateY(1px)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr}
+.tabbar a{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:15px;font-weight:700;color:var(--muted);text-decoration:none}
+.tabbar a svg{width:22px;height:22px}
+.tabbar a[aria-current=page]{color:var(--brand)}
+.tabbar a:active{transform:translateY(1px)}
+.wrap{max-width:760px;margin:0 auto;padding:8px 16px 40px;display:flex;flex-direction:column;gap:32px}
+section{scroll-margin-top:120px}
+footer{font-size:14px;line-height:1.7;color:var(--on-g-muted);padding:0 4px}
+footer a{color:var(--on-g)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 """
 
 CSS = BASE_CSS + """
-.top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--rule)}
-.top .in{max-width:860px;margin:0 auto;padding:0 16px;height:52px;display:flex;align-items:center;gap:14px}
-.top .ttl{font-family:'Gowun Batang',serif;font-weight:700;font-size:17px;white-space:nowrap;color:var(--ink);text-decoration:none;min-height:44px;display:flex;align-items:center}
-.top nav{margin-left:auto;display:flex;gap:0;overflow-x:auto;scrollbar-width:none}
-.top nav a{font-size:15px;font-weight:500;color:var(--muted);text-decoration:none;padding:0 10px;min-height:44px;display:flex;align-items:center;white-space:nowrap}
-.top nav a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
-.wrap{max-width:860px;margin:0 auto;padding:28px 16px 64px;display:flex;flex-direction:column;gap:40px}
-section{scroll-margin-top:64px}
-.head{display:flex;flex-direction:column;gap:10px;padding:0 2px}
-.head h1{font-size:38px;line-height:1.2}
-.head .lead{font-size:20px;font-weight:500;line-height:1.55;max-width:34em}
-.head .sum{font-size:15px;color:var(--muted);max-width:40em}
-.head .sum b{font-weight:700}
-.mine{background:var(--surface);border:1px solid var(--line);border-radius:6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
-.mi{padding:18px 20px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;min-width:0}
-.mi:first-child{border-top:0}
-@media (min-width:720px){.mi:nth-child(2){border-top:0}.mi:nth-child(even){border-left:1px solid var(--line)}}
-.mi .hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.mi h3{font-size:25px}
+.head{color:var(--on-g);display:flex;flex-direction:column;gap:16px;padding:8px 4px 0}
+.head h1{font-size:28px;line-height:1.3}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--g2);border-radius:var(--radius-control);padding:12px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat span{font-size:14px;color:var(--on-g-muted)}
+.stat b{font-variant-numeric:tabular-nums;font-family:var(--font-display);font-size:26px;font-weight:800;letter-spacing:-.02em;color:var(--on-g);white-space:nowrap}
+.head .sub{font-size:14px;color:var(--on-g-muted)}
+.mine{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.mi{display:flex;flex-direction:column;gap:12px;min-width:0}
+.mi .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mi h3{font-size:22px}
 .mi .sp{font-size:15px;color:var(--muted)}
-.mi .hd .badge{margin-left:auto}
-.mi .hd .badge+.badge{margin-left:4px}
-.mi .pr{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.mi .pr b{font-size:36px;font-weight:700;line-height:1.1;letter-spacing:-.02em}
-.mi .say{font-size:16px;line-height:1.6}
-.mi .say b{font-weight:700}
-.mi .warn-note{color:var(--warn);font-size:15px}
-.mi .org{font-size:15px;line-height:1.6;color:var(--muted);border-left:3px solid var(--brand);padding-left:10px}
+.mi .hd .badges{margin-left:auto;display:flex;gap:4px}
+.mi .pr{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mi .pr .fig{font-size:36px;line-height:1.05}
+.kv{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.kv div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}
+.kv div span{color:var(--muted);font-size:15px}
+.kv div b{font-weight:700;text-align:right}
+.kv .net b{color:var(--brand)}
+.mi .org{font-size:15px;line-height:1.6;background:var(--brand-soft);border-radius:var(--radius-control);padding:12px 16px}
 .mi .org strong{color:var(--brand)}
-.mi .org b{color:var(--ink)}
-.mi .opts>summary{list-style:none;min-height:44px;display:flex;align-items:center;font-size:15px;color:var(--brand);text-decoration:underline;text-underline-offset:4px}
-.mi .opts div{display:flex;justify-content:space-between;font-size:15px;padding:4px 0;border-top:1px dotted var(--line);font-variant-numeric:tabular-nums}
-.small{font-size:14px;color:var(--muted);margin:10px 2px 0}
-.movers{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px 40px}
-.movers h3{font-size:18px;margin-bottom:4px}
-.mv{display:grid;grid-template-columns:minmax(0,1fr) 84px 72px;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
-.mv .nm{display:flex;flex-direction:column;line-height:1.35}
+.mi .note{font-size:15px;color:var(--warn);background:var(--warn-soft);border-radius:var(--radius-control);padding:8px 12px}
+.mi .say{font-size:15px;color:var(--muted)}
+.mi .opts>summary,.allrank>summary,.how>summary{list-style:none;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700;color:var(--brand)}
+.mi .opts>summary::after,.allrank>summary::after,.how>summary::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-3px);margin-right:4px}
+.mi .opts[open]>summary::after,.allrank[open]>summary::after,.how[open]>summary::after{transform:rotate(225deg)}
+.mi .opts div{display:flex;justify-content:space-between;font-size:15px;padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.off{font-size:14px;color:var(--on-g-muted);margin:12px 4px 0}
+.small{font-size:14px;color:var(--on-g-muted);margin:8px 4px 0}
+.movers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px 32px}
+.movers h3{font-size:17px;margin-bottom:4px}
+.mv{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.mv .nm{display:flex;flex-direction:column;line-height:1.35;min-width:0}
 .mv .nm b{font-size:16px;font-weight:700}
 .mv .nm span{font-size:14px;color:var(--muted)}
-.mv .bar{height:4px;background:var(--sunk);overflow:hidden}
-.mv .bar i{display:block;height:100%}
-.mv .pc{text-align:right;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
-.allrank{margin-top:12px;border-top:1px solid var(--rule)}
-.allrank>summary{list-style:none;min-height:44px;display:flex;align-items:center;font-size:15px;color:var(--brand);text-decoration:underline;text-underline-offset:4px}
-.rank{display:grid;grid-template-columns:96px minmax(0,1fr) 66px;align-items:center;gap:10px;min-height:32px;font-size:14px}
-.rank .half{flex:1 1 0;display:flex;align-items:center;height:14px}
+.mv .bar{display:none}
+.allrank{margin-top:8px;border-top:1px solid var(--line)}
+.rank{display:grid;grid-template-columns:88px minmax(0,1fr) 72px;align-items:center;gap:8px;min-height:32px;font-size:14px}
+.rank .half{flex:1 1 0;display:flex;align-items:center;height:16px}
 .rank .half.l{justify-content:flex-end;border-right:1px solid var(--rule)}
 .rank .half i{display:block;height:8px}
-.tools{padding:0 0 12px;display:flex;flex-direction:column;gap:10px}
-.search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--rule);border-radius:4px;padding:0 12px;height:48px}
-.search input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:16px;color:var(--ink);outline:none;height:100%}
-.search svg{flex:none;color:var(--muted)}
-.tabs{display:flex;flex-wrap:wrap;gap:6px}
-.tabs button,.ghost{flex:none;min-height:44px;padding:0 14px;font:inherit;font-size:15px;font-weight:500;border-radius:4px;cursor:pointer;
- border:1px solid var(--rule);background:var(--surface);color:var(--ink)}
-.tabs button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
-.tabs .ghost{margin-left:auto;color:var(--muted);border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:4px}
-.list{background:var(--surface);border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.item{border-top:1px solid var(--line);scroll-margin-top:64px}
+.tools{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:var(--radius-control);padding:0 16px;height:52px;color:var(--muted)}
+.search input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:17px;color:var(--ink);outline:none;height:100%}
+.tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;align-items:center}
+.tabs button,.ghost{flex:none;min-height:44px;padding:0 16px;font:inherit;font-size:15px;font-weight:700;border-radius:var(--radius-pill);cursor:pointer;
+ border:0;background:var(--g2);color:var(--on-g);transition:background-color var(--dur-short)}
+.tabs button:hover{background:var(--g3)}
+.tabs button:active,.ghost:active{transform:translateY(1px)}
+.tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.tabs .ghost{background:transparent;text-decoration:underline;text-underline-offset:4px;margin-left:auto}
+.list{background:var(--surface);border-radius:var(--radius-card);overflow:hidden;box-shadow:var(--shadow-card)}
+.item{border-top:1px solid var(--line);scroll-margin-top:120px}
 .item:first-child{border-top:0}
-.item>summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) 64px auto;align-items:center;gap:14px;padding:10px 16px;min-height:62px}
-.item>summary:hover{background:var(--sunk)}
-.item .ic{width:30px;height:30px;display:grid;place-items:center}
-.item .ic img{width:28px;height:28px}
+.item>summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) 64px auto 12px;align-items:center;gap:12px;padding:12px 16px 12px 20px;min-height:64px;transition:background-color var(--dur-short)}
+.item>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--faint);border-bottom:2px solid var(--faint);transform:rotate(-45deg)}
+.item[open]>summary::after{transform:rotate(45deg)}
+.item>summary:hover,.item[open]>summary{background:var(--sunk)}
+.item>summary:active{background:var(--line)}
 .item .nm{display:flex;flex-direction:column;min-width:0;line-height:1.35}
-.item .nm b{font-size:17px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.item .nm b{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .item .nm span{font-size:14px;color:var(--muted)}
-.item .pr{display:flex;flex-direction:column;align-items:flex-end;gap:0;min-width:92px}
-.item .pr b{font-size:17px;font-weight:700}
-.item .pr .chip{font-size:15px}
-.item[open]>summary{background:var(--sunk)}
-.body{padding:8px 16px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px 28px;background:var(--sunk)}
-.body h4{margin:0 0 6px;font-size:15px;font-weight:700}
+.item .pr{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:88px}
+.item .pr b{font-family:var(--font-display);font-size:18px;font-weight:800;letter-spacing:-.02em}
+.item .pr .chip{font-size:14px;padding:0 8px;line-height:24px}
+.body{padding:8px 20px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px 28px;background:var(--sunk)}
+.body h3{margin:0 0 8px;font-size:15px;font-weight:700}
 .body .k{font-size:15px;color:var(--muted);margin:4px 0 0}
-.lrow{display:grid;grid-template-columns:58px minmax(0,1fr) 80px;align-items:center;gap:8px;font-size:15px;min-height:26px}
-.lrow .track{height:6px;background:var(--line);overflow:hidden}
-.lrow .track i{display:block;height:100%;background:var(--brand-mid)}
+.lrow{display:grid;grid-template-columns:56px minmax(0,1fr) 84px;align-items:center;gap:8px;font-size:15px;min-height:28px}
+.lrow .track{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.lrow .track i{display:block;height:100%;border-radius:4px;background:var(--brand-mid)}
 .lrow.base .track i{background:var(--brand)}
 .lrow.base span:first-child{color:var(--brand);font-weight:700}
 .lrow.flag span:first-child{color:var(--warn);font-weight:700}
 .lrow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .facts{display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.55}
 .facts b{font-size:15px}
-.alert{grid-column:1/-1;background:var(--surface);border-left:3px solid var(--warn);padding:12px 14px;font-size:15px;line-height:1.65}
+.alert{grid-column:1/-1;background:var(--warn-soft);border-radius:var(--radius-control);padding:12px 16px;font-size:15px;line-height:1.65}
 .alert>b{color:var(--warn)}
-.alert ul{margin:6px 0 0;padding-left:18px}
+.alert ul{margin:8px 0 0;padding-left:20px}
 .empty{padding:24px 16px;text-align:center;color:var(--muted);font-size:15px;display:none}
 .alist{display:flex;flex-direction:column}
-.aitem{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;font-size:15px;line-height:1.6;border-top:1px solid var(--line);padding:10px 0}
+.aitem{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;font-size:15px;line-height:1.6;border-top:1px solid var(--line);padding:8px 0}
 .aitem:first-child{border-top:0;padding-top:0}
 .aitem a{font-weight:700;color:var(--ink);display:flex;align-items:flex-start;min-height:44px;text-underline-offset:4px}
-.kind{display:inline-block;font-size:14px;font-weight:700;color:var(--warn);margin-right:6px}
-.mrow{display:grid;grid-template-columns:76px minmax(0,1fr) 88px;align-items:center;gap:12px;font-size:16px;min-height:36px}
-.mrow .tr{height:14px;background:var(--sunk);overflow:hidden}
-.mrow .tr i{display:block;height:100%;background:var(--brand-mid)}
+.kind{display:inline-block;font-size:14px;font-weight:700;color:var(--warn);margin-right:8px}
+.mrow{display:grid;grid-template-columns:76px minmax(0,1fr) 92px;align-items:center;gap:12px;font-size:16px;min-height:40px}
+.mrow .tr{height:16px;background:var(--sunk);border-radius:8px;overflow:hidden}
+.mrow .tr i{display:block;height:100%;border-radius:8px;background:var(--brand-mid)}
 .mrow:first-of-type .tr i{background:var(--brand)}
 .mrow span:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.lede{font-size:15px;margin:0 0 12px}
 .callout{font-size:16px;border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
-.how>summary{list-style:none;font-weight:700;font-size:16px;min-height:44px;display:flex;align-items:center}
-.how>summary::after{content:"＋";margin-left:auto;color:var(--muted)}
-.how[open]>summary::after{content:"－"}
-.how div{font-size:15px;line-height:1.75}
-.totop{position:fixed;right:16px;bottom:20px;width:48px;height:48px;border-radius:4px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);font-size:20px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s}
+.how div{font-size:15px;line-height:1.75;padding-top:4px}
+.totop{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:var(--radius-pill);border:0;background:var(--accent);color:var(--accent-ink);
+ font:inherit;font-size:20px;font-weight:800;cursor:pointer;box-shadow:var(--shadow-card);opacity:0;pointer-events:none;transition:opacity var(--dur-short)}
 .totop.on{opacity:1;pointer-events:auto}
-.off{font-size:14px;color:var(--muted);margin:10px 2px 0}
+.totop:active{transform:translateY(1px)}
 @media (max-width:520px){
- .wrap{padding-top:22px;gap:34px}
- .head h1{font-size:30px}.head .lead{font-size:18px}
- .mi{padding:16px}.mi .pr b{font-size:32px}
- .item>summary{grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:10px 14px}
+ .head h1{font-size:24px}.stat b{font-size:22px}.stat{padding:12px}
+ .mi .pr .fig{font-size:32px}
+ .item>summary{grid-template-columns:minmax(0,1fr) auto 12px;padding:12px 16px}
  .item .spark.sm{display:none}
- .body{padding:8px 14px 18px}
- .mv{grid-template-columns:minmax(0,1fr) 56px 70px}
- .top .ttl{font-size:16px}
+ .body{padding:8px 16px 20px}
 }
 """
 
 
 def _pct(v):
-    return "–" if v is None else (f"+{v:.0f}%" if v >= 0 else f"{v:.0f}%")
+    return "기록 없음" if v is None else (f"+{v:.0f}%" if v >= 0 else f"{v:.0f}%")
 
 
 def facts_html(c):
@@ -276,7 +302,7 @@ def facts_html(c):
     rows.append(lst("물량 많은 법인", c.get("corps")))
     rows.append(lst("물량 많은 산지", c.get("orgs")))
     body = "".join(x for x in rows if x)
-    return f'<div class="facts"><h4>거래 구성</h4>{body}</div>' if body else ""
+    return f'<div class="facts"><h3>거래 구성</h3>{body}</div>' if body else ""
 
 
 def mine_section(r):
@@ -287,36 +313,36 @@ def mine_section(r):
     rows = []
     for m in r["mine"]:
         shaky = m["thin"]
-        say = ""
+        kv = ""
         if m["best"]:
             b = m["best"]
-            say = (f'<p class="say">내 시장 최고는 {e(b["market"])} <b>{won(b["price"])}</b>. '
-                   f'{e(cost)} 빼면 <b>{won(b["net"])}</b> 남음.</p>')
-        if shaky:
-            say = '<p class="say warn-note">기준 등급 거래가 1톤이 안 돼서 값이 크게 튈 수 있어요.</p>' + say
+            kv = (f'<div class="kv"><div><span>내 시장 최고, {e(b["market"])}</span><b>{won(b["price"])}</b></div>'
+                  f'<div class="net"><span>{e(cost)} 빼면</span><b>{won(b["net"])}</b></div></div>')
+        note = '<p class="note">기준 등급 거래가 1톤이 안 돼서 값이 크게 튈 수 있어요.</p>' if shaky else ""
         org = ""
         o = m.get("origin")
         if o:
-            more = "높음" if o["prem"] >= 0 else "낮음"
+            more = "높아요" if o["prem"] >= 0 else "낮아요"
             where = ", ".join(f'{e(x)} {won(p * m["unit_kg"])}' for x, p, _ in o["markets"])
-            org = (f'<p class="org"><strong>{e(r.get("my_origin") or "내 산지")}산</strong> kg당 {won(o["per_kg"])}, 전국 평균보다 '
-                   f'<b class="t-{"up" if o["prem"] >= 0 else "down"}">{abs(o["prem"]):.0f}% {more}</b> ({o["kg"] / 1000:.1f}톤)<br>'
-                   f'시장별 {m["unit_kg"]:g}kg 값: {where}</p>')
+            org = (f'<p class="org"><strong>{e(r.get("my_origin") or "내 산지")}산</strong>은 kg당 {won(o["per_kg"])}로 전국 평균보다 '
+                   f'<b class="t-{"up" if o["prem"] >= 0 else "down"}">{abs(o["prem"]):.0f}% {more}</b> ({o["kg"] / 1000:.1f}톤).<br>'
+                   f'시장별 {m["unit_kg"]:g}kg 값은 {where}.</p>')
         rt = (r.get("retail") or {}).get(m["name"])
         if rt:
-            org += (f'<p class="say muted">마트 소매가 {won(rt["price"])}'
+            org += (f'<p class="say">마트 소매가 {won(rt["price"])}'
                     f'{" (" + e(rt["unit"]) + ")" if rt["unit"] else ""}, KAMIS {e(rt["day"])} 기준</p>')
         rest = m["options"][1:]
         opts = "".join(f'<div><span>{e(x["market"])}</span><span>{won(x["price"])}</span></div>' for x in rest)
         opts = f'<details class="opts"><summary>다른 내 시장 {len(rest)}곳 값</summary>{opts}</details>' if rest else ""
         badges = ('<span class="badge warn">이상거래</span>' if m["notes"] else "") + \
                  ('<span class="badge thin">물량 적음</span>' if m["thin"] else "")
+        badges = f'<span class="badges">{badges}</span>' if badges else ""
         # 물량이 적으면 등락을 회색으로 낮춰 크게 강조하지 않습니다
         chg_html = f'<span class="chip big flat">{chg_text(m["chg"])}</span>' if shaky else chip(m["chg"], big=True)
         rows.append(
-            f'<article class="mi"><div class="hd"><h3>{e(m["name"])}</h3><span class="sp">{e(m["base"])} {m["unit_kg"]:g}kg</span>{badges}</div>'
-            f'<div class="pr"><b>{won(m["price"])}</b>{chg_html}</div>'
-            f'{say}{org}{opts}</article>')
+            f'<article class="mi card"><div class="hd"><h3>{e(m["name"])}</h3><span class="sp">{e(m["base"])} {m["unit_kg"]:g}kg</span>{badges}</div>'
+            f'<div class="pr"><b class="fig">{won(m["price"])}</b>{chg_html}</div>'
+            f'{note}{kv}{org}{opts}</article>')
     off = (f'<p class="off">오늘 거래가 없는 내 품목: {e(", ".join(r["mine_off"]))}</p>'
            if r.get("mine_off") else "")
     return (f'<section id="mine"><div class="sec-h"><h2>내 품목</h2><p>기준 등급, 전 거래일과 비교</p></div>'
@@ -333,8 +359,8 @@ def retail_section(r):
                    f'<td class="r muted">{won(v["month_ago"]) if v.get("month_ago") else "-"}</td></tr>' for n, v in rt.items())
     day = next(iter(rt.values())).get("day") or ""
     return (f'<section id="retail"><div class="sec-h"><h2>마트 소매가</h2><p>KAMIS {e(day)}</p></div>'
-            f'<div class="panel"><table class="rt"><tr><th>품목</th><th class="r">소매가</th><th>단위</th><th class="r">한 달 전</th></tr>{rows}</table>'
-            f'<p class="small" style="margin:10px 0 0">자료: KAMIS 농산물유통정보 소매가격. 도매가와 단위가 달라요.</p></div></section>')
+            f'<div class="card"><table class="rt"><tr><th>품목</th><th class="r">소매가</th><th>단위</th><th class="r">한 달 전</th></tr>{rows}</table>'
+            f'<p class="muted lede" style="margin:12px 0 0">자료: KAMIS 농산물유통정보 소매가격. 도매가와 단위가 달라요.</p></div></section>')
 
 
 def _item_id(c):
@@ -366,8 +392,8 @@ def item_row(c):
         f'<span class="nm"><b>{e(c["name"])}{badges}</b><span>{e(spec(c))}, {c["volume_t"]:.1f}톤</span></span>'
         f'{spark_svg(c, small=True) or "<span></span>"}'
         f'<span class="pr"><b>{won(c["price"])}</b>{chip(c["chg"])}</span></summary>'
-        f'<div class="body"><div><h4>최근 흐름</h4>{spark_svg(c)}<p class="k">kg당 {won(c["per_kg"])}, 기준 등급 거래 {c["volume_t"]:.1f}톤</p>{hl}</div>'
-        f'<div><h4>등급별 가격 ({c["unit_kg"]:g}kg)</h4>{ladder}</div>'
+        f'<div class="body"><div><h3>최근 흐름</h3>{spark_svg(c)}<p class="k">kg당 {won(c["per_kg"])}, 기준 등급 거래 {c["volume_t"]:.1f}톤</p>{hl}</div>'
+        f'<div><h3>등급별 가격 ({c["unit_kg"]:g}kg)</h3>{ladder}</div>'
         f'{facts_html(c)}{alert}</div></details>')
 
 
@@ -395,9 +421,9 @@ def report_html(r):
         all_rank = (f'<details class="allrank"><summary>{len(r["ranked"])}개 품목 순위 모두 보기</summary>'
                     f'{"".join(map(rank_row, r["ranked"]))}</details>')
     movers = (f'<section id="rank"><div class="sec-h"><h2>많이 움직인 품목</h2><p>물량 1톤 미만 {r.get("thin_count", 0)}개 제외</p></div>'
-              f'<div class="panel"><div class="movers"><div><h3>오른 품목</h3>{ups}</div>'
+              f'<div class="card"><div class="movers"><div><h3>오른 품목</h3>{ups}</div>'
               f'<div><h3>내린 품목</h3>{downs}</div></div>{all_rank}</div></section>') if r["ranked"] else \
-        '<section id="rank" class="panel muted">전 거래일 기록이 쌓이면 등락 순위가 나와요.</section>'
+        '<section id="rank"><div class="card muted">전 거래일 기록이 쌓이면 등락 순위가 나와요.</div></section>'
 
     cards = [c for c in r["cards"] if not c["missing"]]
     rows = "".join(item_row(c) for c in cards)
@@ -414,7 +440,7 @@ def report_html(r):
             a, b = f["markets"][0], f["markets"][-1]
             gap = (f'<div class="callout">{e(josa(a[0], "이", "가"))} {e(b[0])}보다 {f["unit_kg"]:g}kg당 <b>{won(a[1] - b[1])}</b> 높아요.</div>')
         feat = (f'<section id="market"><div class="sec-h"><h2>{e(f["name"])} 시장별 값</h2><p>{e(spec(f))}</p></div>'
-                f'<div class="panel"><p class="muted" style="font-size:15px;margin:0 0 10px">거래가 많은 시장만 골랐어요.</p>{mrows}{gap}</div></section>')
+                f'<div class="card"><p class="muted lede">거래가 많은 시장만 골랐어요.</p>{mrows}{gap}</div></section>')
 
     alerts = ""
     if r.get("flagged"):
@@ -423,30 +449,35 @@ def report_html(r):
                 f'<span class="kind">{e(n["kind"])}</span>{e(n["title"])}' for n in c["notes"]) + '</div></div>'
             for c in r["flagged"])
         alerts = (f'<section id="alerts"><div class="sec-h"><h2>이상거래 {len(r["flagged"])}개 품목</h2><p>품목 이름을 누르면 원인</p></div>'
-                  f'<div class="panel"><p class="muted" style="font-size:15px;margin:0 0 12px">낮은 등급이 더 비싸거나, 하루 25% 넘게 움직였거나, 한 시장만 값이 튄 품목이에요.</p>'
+                  f'<div class="card"><p class="muted lede">낮은 등급이 더 비싸거나, 하루 25% 넘게 움직였거나, 한 시장만 값이 튄 품목이에요.</p>'
                   f'<div class="alist">{arows}</div></div></section>')
 
     tab_btns = '<button type="button" aria-pressed="true" data-f="전체">전체</button>' + "".join(
         f'<button type="button" aria-pressed="false" data-f="{e(cat)}">{e(cat)}</button>'
         for cat in sorted(CATS, key=lambda x: x != "특작") if any(c["cat"] == cat for c in cards))   # 내 품목이 있는 특작을 앞에
     off_html = (f'<p class="off">오늘 거래가 없는 품목: {e(", ".join(r["off"]))}</p>' if r.get("off") else "")
-    nav = (('<a href="#mine">내 품목</a>' if r.get("mine") else "") + '<a href="#rank">등락</a><a href="#items">전체</a>'
+    nav = (('<a href="#mine">내 품목</a>' if r.get("mine") else "") + '<a href="#rank">등락</a><a href="#items">전체 품목</a>'
            + ('<a href="#alerts">이상거래</a>' if alerts else "") + ('<a href="#market">시장별</a>' if feat else "") + ('<a href="#retail">소매가</a>' if r.get("retail") else ""))
     d = datetime.strptime(r["ymd"], "%Y-%m-%d")
     day_long = f"{d.month}월 {d.day}일 {WEEK[d.weekday()]}요일"
     return f"""<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F5D3D">
 <title>{e(date_label(r['ymd']))} 농산물 시세</title>
 <meta name="description" content="{e(r['headline'])}">
 {FONT}<style>{CSS}</style></head>
 <body>
-<header class="top"><div class="in"><a class="ttl" href="#">{e(day_long)} 도매시세</a><nav aria-label="바로가기">{nav}</nav></div></header>
+<header class="appbar"><div class="in"><div class="ttl"><b>도매시세</b><span>{e(day_long)} 정산</span></div>
+<nav class="seg" aria-label="바로가기">{nav}</nav></div></header>
 <main class="wrap">
 <header class="head">
-<h1>{e(day_long)}<br>농산물 도매시세</h1>
-<p class="lead">{e(r['headline'])}</p>
-<p class="sum">전국 공영도매시장 {r['item_count']}개 품목 중 <b class="t-up">{r['up_count']}개 오름</b>, <b class="t-down">{r['down_count']}개 내림</b>, 평균 <b class="t-{chg_cls(r['avg'])}">{chg_text(r['avg'], False)}</b>.
-전 거래일과 같은 등급끼리 비교했어요.</p>
+<h1>{e(r['headline'])}</h1>
+<div class="stats">
+<div class="stat"><span>오른 품목</span><b>{r['up_count']}개</b></div>
+<div class="stat"><span>내린 품목</span><b>{r['down_count']}개</b></div>
+<div class="stat"><span>평균 등락</span><b>{chg_text(r['avg'], False)}</b></div>
+</div>
+<p class="sub">전국 공영도매시장 {r['item_count']}개 품목, 전 거래일과 같은 등급끼리 비교했어요.</p>
 </header>
 {mine_section(r)}
 {movers}
@@ -463,7 +494,7 @@ def report_html(r):
 {alerts}
 {feat}
 {retail_section(r)}
-<details class="how panel"><summary>값을 이렇게 계산했어요</summary>
+<details class="how card"><summary>값을 이렇게 계산했어요</summary>
 <div><b>등락은 품목마다 정한 기준 등급 하나로만 계산해요.</b>
 여러 등급을 섞어 평균을 내면, 그날 좋은 등급이 많이 나왔을 뿐인데 값이 오른 것처럼 보이기 때문이에요.
 가격은 포장 단위가 달라도 비교할 수 있게 kg당 가격으로 바꾼 뒤 기준 단위로 환산했어요.
@@ -472,7 +503,11 @@ def report_html(r):
 <footer>출처: 한국농수산식품유통공사 전국 공영도매시장 정산정보 (공공데이터포털)<br>
 도매시장 경락 가격이라 소매 가격과는 달라요. 전날 정산이 다 들어오면 아침에 자동으로 바뀝니다.</footer>
 </main>
-<button type="button" class="totop" id="totop" aria-label="맨 위로">↑</button>
+<nav class="tabbar" aria-label="화면 바꾸기"><div class="in">
+<a href="index.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>정산 보고서</a>
+<a href="flash.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>오늘 경매 속보</a>
+</div></nav>
+<button type="button" class="totop" id="totop" aria-label="맨 위로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button>
 <script>
 (function(){{
 var tt=document.getElementById('totop');addEventListener('scroll',function(){{tt.classList.toggle('on',scrollY>900)}},{{passive:true}});tt.addEventListener('click',function(){{scrollTo({{top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}})}});
@@ -529,7 +564,7 @@ def card_html(r):
     nm_px, pr_px, h = (27, 31, 62) if tight else (30, 34, 76)
     mine_rows = "".join(
         f'<div style="display:grid;grid-template-columns:200px 1fr 190px;align-items:center;gap:14px;height:{h}px;border-top:{"0" if i == 0 else "1px solid " + LINE}">'
-        f'<div style="display:flex;align-items:baseline;gap:10px;white-space:nowrap"><span style="font-family:\'Gowun Batang\',serif;font-size:{nm_px}px;font-weight:700">{e(m["name"])}</span>'
+        f'<div style="display:flex;align-items:baseline;gap:10px;white-space:nowrap"><span style="font-family:\'Gabarito\',\'Pretendard Variable\',sans-serif;font-weight:800;letter-spacing:-.02em;font-size:{nm_px}px;font-weight:700">{e(m["name"])}</span>'
         f'<span style="font-size:15px;color:{MUTED}">{e(m["base"])} {m["unit_kg"]:g}kg</span></div>'
         f'<div style="display:flex;align-items:baseline;gap:14px"><span style="font-size:{pr_px}px;font-weight:700;letter-spacing:-.02em">{won(m["price"])}</span>'
         + (f'<span style="font-size:18px;color:{MUTED};white-space:nowrap">물량 적음</span></div>' if m["thin"] else
@@ -549,12 +584,13 @@ def card_html(r):
     flagged = f"이상거래 {len(r.get('flagged', []))}건은 보고서에서 원인을 볼 수 있어요" if r.get("flagged") else "품목별 같은 등급끼리 비교"
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">{FONT}
 <style>body{{margin:0}}</style></head><body>
-<div id="card" style="width:800px;height:800px;box-sizing:border-box;background:{PAPER};padding:38px 42px 30px;display:flex;flex-direction:column;gap:20px;font-family:'IBM Plex Sans KR',sans-serif;color:{INK};word-break:keep-all;font-variant-numeric:tabular-nums">
-<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid {INK};padding-bottom:16px">
-<div><div style="font-size:19px;font-weight:500;color:{MUTED}">{e(day_long)}</div>
-<div style="font-family:'Gowun Batang',serif;font-size:46px;font-weight:700;line-height:1.15;letter-spacing:-.01em">농산물 도매시세</div></div>
-<div style="text-align:right;font-size:16px;line-height:1.55;color:{MUTED}">전국 공영도매시장 {r['item_count']}개 품목<br>
-<b style="color:{UP}">{r['up_count']}개 오름</b>, <b style="color:{DOWN}">{r['down_count']}개 내림</b></div></div>
+<div id="card" style="width:800px;height:800px;box-sizing:border-box;background:{PAPER};padding:38px 42px 30px;display:flex;flex-direction:column;gap:20px;font-family:'Pretendard Variable',Pretendard,sans-serif;color:{INK};word-break:keep-all;font-variant-numeric:tabular-nums">
+<div style="display:flex;justify-content:space-between;align-items:flex-end;background:{BRAND};color:#FFFDF8;margin:-38px -42px 0;padding:34px 42px 26px">
+<div><div style="font-size:19px;font-weight:600;color:#D3E6D9">{e(day_long)}</div>
+<div style="font-family:'Gabarito','Pretendard Variable',sans-serif;font-size:46px;font-weight:800;line-height:1.15;letter-spacing:-.025em">농산물 도매시세</div></div>
+<div style="display:flex;gap:10px">
+<div style="background:#FFFDF8;border-radius:16px;padding:8px 14px;text-align:center"><div style="font-size:14px;color:{MUTED}">오름</div><b style="font-size:24px;color:{UP}">{r['up_count']}</b></div>
+<div style="background:#FFFDF8;border-radius:16px;padding:8px 14px;text-align:center"><div style="font-size:14px;color:{MUTED}">내림</div><b style="font-size:24px;color:{DOWN}">{r['down_count']}</b></div></div></div>
 {mine_box}
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;{"" if mine else ""}">
 <div><div style="font-size:16px;font-weight:700;color:{UP};margin-bottom:4px">많이 오른 품목</div>{rows(r['ups'], UP)}</div>
@@ -574,7 +610,8 @@ def write_all(r, png=True):
     (DOCS / "index.html").write_text(report_html(r), encoding="utf-8")
     day_html = DOCS / "days" / f"{r['ymd']}.html"
     day_html.parent.mkdir(exist_ok=True)
-    day_html.write_text(report_html(r).replace('src="art/', 'src="../art/'), encoding="utf-8")
+    day_html.write_text(report_html(r).replace('src="art/', 'src="../art/').replace('href="index.html"', 'href="../index.html"')
+                        .replace('href="flash.html"', 'href="../flash.html"'), encoding="utf-8")
     card = DOCS / "card.html"
     card.write_text(card_html(r), encoding="utf-8")
     if not png:

@@ -67,7 +67,8 @@ def fetch_day(day, markets, fresh=False):
     rows = api.sale_day(day, markets)
     if not rows:
         # 사흘 이상 지난 날만 '휴장일'로 기록해 다시 받지 않습니다. 최근 날은 정산이 늦게 올라올 수 있어요.
-        if datetime.strptime(day, "%Y-%m-%d").date() <= now_kst().date() - timedelta(days=3):
+        # 이미 받아 둔 기록이 있으면 지우지 않습니다 (API 가 잠깐 빈 값을 줄 때가 있어요).
+        if datetime.strptime(day, "%Y-%m-%d").date() <= now_kst().date() - timedelta(days=3) and not load_hist(day):
             save_hist(day, {})
         return None
     (ROOT / "data" / "catalog.json").write_text(
@@ -212,9 +213,26 @@ def demo_history():
     return out
 
 
-def build(demo=False, day=None):
+def saved_history(start, need=7, max_back=14):
+    """API 없이 data/history 에 저장해 둔 요약만으로 최근 거래일을 모읍니다 (테스트 발송·API 장애 때)."""
+    found, d = [], start
+    for _ in range(max_back):
+        s = load_hist(ymd(d))
+        if s:
+            found.append((ymd(d), s))
+            if len(found) >= need:
+                break
+        d -= timedelta(days=1)
+    return found
+
+
+def build(demo=False, day=None, saved=False):
     if demo:
         hist = demo_history()
+    elif saved:
+        start = datetime.strptime(day, "%Y-%m-%d").date() if day else target_day()
+        hist = saved_history(start)
+        hist.reverse()
     else:
         from . import api
         start = datetime.strptime(day, "%Y-%m-%d").date() if day else target_day()
@@ -229,7 +247,7 @@ def build(demo=False, day=None):
     today_ymd, today = hist[-1]
     prev = hist[-2][1] if len(hist) > 1 else None
     last_year = None
-    if not demo:
+    if not demo and not saved:
         # 1년 전 같은 요일(364일 전)의 반입량과 비교
         ly_day = datetime.strptime(today_ymd, "%Y-%m-%d").date() - timedelta(days=364)
         try:
@@ -291,13 +309,14 @@ def main():
     ap.add_argument("--demo", action="store_true")
     ap.add_argument("--date")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--saved", action="store_true", help="API 없이 저장된 기록으로 만들기")
     a = ap.parse_args()
     if a.cmd == "check":
         check(force=a.force, day=a.date)
     elif a.cmd == "sent":
         mark_sent(a.arg)
     elif a.cmd == "build":
-        build(demo=a.demo, day=a.date)
+        build(demo=a.demo, day=a.date, saved=a.saved)
     elif a.cmd == "send":
         send()
     elif a.cmd == "auth-url":

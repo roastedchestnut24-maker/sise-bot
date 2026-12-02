@@ -17,6 +17,10 @@ on:
         description: "특정 날짜로 만들기 (예: 2026-11-26, 비워 두면 어제)"
         type: string
         default: ""
+      saved:
+        description: "공공데이터를 다시 받지 않고 저장된 기록으로 만들기 (테스트 발송용, 날짜 필요)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -42,7 +46,14 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           FORCE: ${{ inputs.force && '--force' || '' }}
           DAY: ${{ inputs.date }}
-        run: python -m sise.run check $FORCE ${DAY:+--date "$DAY"}
+          SAVED: ${{ inputs.saved && 'yes' || '' }}
+        run: |
+          if [ -n "$SAVED" ] && [ -n "$DAY" ]; then
+            echo "저장된 기록으로 $DAY 보고서를 만들어요."
+            printf 'go=true\nday=%s\n' "$DAY" >> "$GITHUB_OUTPUT"
+          else
+            python -m sise.run check $FORCE ${DAY:+--date "$DAY"}
+          fi
 
       - name: 받아 둔 기록 저장 (아직 안 보낼 때)
         if: steps.check.outputs.go != 'true'
@@ -62,7 +73,8 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           KAMIS_KEY: ${{ secrets.KAMIS_KEY }}
           KAMIS_ID: ${{ secrets.KAMIS_ID }}
-        run: python -m sise.run build --date ${{ steps.check.outputs.day }}
+          SAVED: ${{ inputs.saved && '--saved' || '' }}
+        run: python -m sise.run build --date ${{ steps.check.outputs.day }} $SAVED
 
       - name: 보고서 올리기 (GitHub Pages)
         if: steps.check.outputs.go == 'true'

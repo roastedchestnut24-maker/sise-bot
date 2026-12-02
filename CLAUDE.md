@@ -106,6 +106,8 @@ python -m sise.probe [날짜]              # 실시간 경매정보 항목 보�
 - **같은 이름의 함수 두 개(`_top`)** 때문에 보고서가 통째로 실패한 적이 있습니다. 지금은 `_top` / `_share` 로 나눴습니다. 올리기 전에 `python -m sise.run build --demo` 와 실제 자료로 한 번 돌려 보세요. `python -m pytest -q` 로 계산 규칙 점검도 돌리세요.
 - 저장소는 봇이 매일 커밋합니다. 작업 전에 `git pull` 부터 하세요.
 - 카드 PNG 가 넘치지 않게, 내 품목 상자가 있을 때는 타일을 숨깁니다.
+- 화면 색·글꼴은 `render.BASE_CSS` 한 곳에 있고 속보(`flash.py`)도 같이 씁니다. 웹 화면은 휴대폰 어두운 모드를 따르고, 카드 PNG 는 늘 밝은 색(`render.UP/DOWN/BRAND` 등)으로 그립니다.
+- 보고서의 품목은 한 줄 목록이고 누르면 등급별 가격·흐름·이상거래 설명이 펼쳐집니다. 이름 찾기 칸과 분류 버튼이 있습니다.
 - 카카오 로그인(redirect `https://localhost:3000`)은 주소창이 있는 일반 브라우저에서 해야 code 를 복사할 수 있습니다.
 - Actions 에서 `actions/checkout@v4`, `actions/setup-python@v5` 의 Node 20 경고가 뜹니다. 아직 동작합니다.
 - 제철 품목 중 두릅·쑥·머위·블루베리·옥수수는 API 의 실제 이름을 아직 확인하지 못했습니다. 철이 오면 `data/catalog.json` 을 보고 `mid`/`small` 을 맞추세요.
@@ -115,7 +117,7 @@ python -m sise.probe [날짜]              # 실시간 경매정보 항목 보�
 1. **운송비·수수료 입력:** `config.MY["freight"]` 가 비어 있습니다. 시장별 원/kg 을 사용자에게 받아 넣으면 실수령 추정이 정확해집니다.
 2. **농협 수매가 붙이기:** 공개 창구가 없습니다. 후보는 ① 임산물유통정보시스템(`forestinfo.or.kr/public/sifp/selectPrinfoStList.do`, 밤·고사리·곶감·떫은감의 지역별 "생산지" 시세, 매실 없음, 하동 밤 값은 수매가와 달라 참고용) ② 네이버 뉴스 검색 API 로 "밤 수매가", "매실 수매가" 기사 수집(키 필요) ③ 하동군청 정보공개청구.
 3. **소매가:** `sise/kamis.py` 와 보고서 표는 만들어 두었습니다. 사용자가 KAMIS 키를 발급해 Secrets 에 `KAMIS_KEY`·`KAMIS_ID` 를 넣으면 붙습니다. 이 작업 환경에서는 kamis.or.kr 에 접속이 막혀 실제 응답 항목(`dailySalesList` 의 productName·item_name·unit·dpr1·dpr3·product_cls_code)을 확인하지 못했습니다. 첫 실행 뒤 `data/kamis_catalog.json` 을 보고 이름이 다른 품목은 `config.RETAIL` 에 적으세요.
-4. **테스트:** `tests/test_sise.py` (15개, `python -m pytest -q`). 코드를 올리면 `test.yml` 이 자동으로 돌립니다. 계산 규칙을 바꾸면 테스트도 같이 고치세요.
+4. **테스트:** `tests/test_sise.py` (18개, `python -m pytest -q`). 코드를 올리면 `test.yml` 이 자동으로 돌립니다. 계산 규칙을 바꾸면 테스트도 같이 고치세요.
 5. **속보 다듬기:** 사용자 의견대로 하동산 값을 맨 앞에 크게 두었습니다(카톡 글 `밤 하동 6,500원 ▲30.0% (전체 5,800)`, 등락은 직전 경매일 하동산과 비교). 더 의견이 오면 반영합니다.
 6. **스마트스토어 도구(검토 중):** 매실·깐매실을 스마트스토어에 팔 계획이 있습니다. 네이버 검색광고 API 로 키워드 검색량·순위를 받아 알려 주는 기능은 가능합니다. 가짜 클릭·가짜 리뷰 같은 순위 조작은 만들지 않습니다.
 

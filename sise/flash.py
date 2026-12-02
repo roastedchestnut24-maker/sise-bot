@@ -148,10 +148,10 @@ def text_message(day, at, items):
 
 
 CSS = BASE_CSS + """
-.head{color:var(--on-g);display:flex;flex-direction:column;gap:12px;padding:8px 4px 0}
-.head h1{font-size:28px;line-height:1.3}
+.head{background:var(--g);color:var(--on-g);display:flex;flex-direction:column;gap:12px;margin:-8px -16px 0;padding:16px 20px 20px;border-radius:0 0 var(--radius-card) var(--radius-card)}
+.head h1{font-size:26px;line-height:1.3}
 .head p{font-size:15px;color:var(--on-g-muted);line-height:1.65}
-.head .live{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;background:var(--accent);color:var(--accent-ink);border-radius:var(--radius-pill);padding:4px 12px;font-size:15px;font-weight:700}
+.head .live{align-self:flex-start;background:var(--surface);color:var(--brand);border-radius:8px;padding:4px 12px;font-size:15px;font-weight:700}
 .how{background:var(--g2);border-radius:var(--radius-control);padding:0 16px}
 .how>summary{list-style:none;min-height:48px;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700;color:var(--on-g)}
 .how>summary::after,.recent>summary::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-3px);margin-right:4px}
@@ -164,21 +164,21 @@ CSS = BASE_CSS + """
 .big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .big b{font-family:var(--font-display);font-size:40px;font-weight:800;line-height:1.05;letter-spacing:-.03em}
 .big span{font-size:16px;color:var(--muted)}
+.perkg{font-size:15px;color:var(--muted);margin-top:4px}
 .meta{font-size:15px;color:var(--muted);margin-top:4px}
 .avg{background:var(--sunk);border-radius:var(--radius-control);padding:12px 16px;font-size:16px;line-height:1.6}
 .avg .t{font-size:14px;color:var(--muted);display:block}
 .avg small{font-size:14px;color:var(--muted)}
 .avg.none{color:var(--muted);font-size:15px}
 .mk{display:flex;flex-direction:column}
-.mk .h,.mk .r{display:grid;grid-template-columns:76px minmax(0,1fr) 72px 80px;gap:12px;align-items:center}
+.mk .h,.mk .r{display:grid;grid-template-columns:minmax(0,1fr) 96px 96px;gap:12px;align-items:center}
+.mk.solo .h,.mk.solo .r{grid-template-columns:minmax(0,1fr) 120px}
 .mk .r>span:first-child{white-space:nowrap}
 .mk .n{white-space:nowrap}
 .mk .h{font-size:14px;color:var(--muted);padding-bottom:4px;border-bottom:1px solid var(--rule)}
 .mk .r{font-size:16px;min-height:48px;border-bottom:1px solid var(--line)}
 .mk .r:last-child{border-bottom:0}
-.mk .bar{height:10px;background:var(--sunk);border-radius:5px;overflow:hidden}
-.mk .bar i{display:block;height:100%;border-radius:5px;background:var(--brand-mid)}
-.mk .n,.mk .h span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
+.mk .n,.mk .h span:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
 .mk .n small{display:block;font-size:14px;color:var(--muted)}
 .mk .my{color:var(--brand);font-weight:700}
 .recent{border-top:1px solid var(--line)}
@@ -189,9 +189,9 @@ th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;verti
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
 th{color:var(--muted);font-weight:500;font-size:14px;border-bottom-color:var(--rule)}
 td small{color:var(--muted);font-size:14px}
-.quiet{font-size:15px;color:var(--on-g-muted);padding:0 4px}
-.quiet b{color:var(--on-g);font-weight:700}
-@media (max-width:420px){.mk .h,.mk .r{grid-template-columns:72px minmax(0,1fr) 64px 78px;gap:8px}.big b{font-size:34px}.head h1{font-size:24px}}
+.quiet{font-size:15px;color:var(--muted);padding:0 4px}
+.quiet b{color:var(--ink);font-weight:700}
+@media (max-width:420px){.mk .h,.mk .r{grid-template-columns:minmax(0,1fr) 88px 92px;gap:8px}.big b{font-size:34px}.head h1{font-size:22px}}
 """
 
 TABBAR = ('<nav class="tabbar" aria-label="화면 바꾸기"><div class="in">'
@@ -225,8 +225,14 @@ def page(day, at, prev_day, items):
         def cls(c):
             return "up" if (c or 0) > 0 else ("down" if (c or 0) < 0 else "flat")
 
-        def box(pk):
-            return f"<span>{it['unit_kg']:g}kg 상자 {_won(pk * it['unit_kg'])}</span>" if (it.get("unit_kg") or 1) != 1 else ""
+        uk = it.get("unit_kg") or 1
+
+        def big(pk):
+            """상자 값을 크게(정식 보고서와 같은 단위), kg당 값은 작게."""
+            if uk != 1:
+                return (f"<div class='big'><b>{_won(pk * uk)}</b><span>{uk:g}kg 상자</span></div>"
+                        f"<p class='perkg'>kg당 {_won(pk)}</p>")
+            return f"<div class='big'><b>{_won(pk)}</b><span>/kg</span></div>"
         meta = (f"물량 {it['kg']:,}kg, {it['n']}건, 마지막 낙찰 {it['last'] or '기록 없음'}"
                 f"{', 직전 경매일 ' + _won(it['prev']) if it['prev'] else ''}")
         mn = it["mine"]
@@ -235,22 +241,25 @@ def page(day, at, prev_day, items):
         out.append(f"<section class='fcard card' id='f{i}'><div class='hd'><h2>{e(it['name'])}</h2>{chip}</div>")
         if mn:   # 하동산 값을 맨 앞에 크게, 전체 평균은 그 아래 작게
             gap = round((mn["pk"] / it["pk"] - 1) * 100, 1)
-            out.append(f"<div><span class='lead'>하동산</span><div class='big'><b>{_won(mn['pk'])}</b><span>/kg</span>{box(mn['pk'])}</div>"
+            out.append(f"<div><span class='lead'>하동산</span>{big(mn['pk'])}"
                        f"<p class='meta'>하동산 {mn['kg']:,}kg, 전체 평균보다 <b class='t-{cls(gap)}'>{'+' if gap >= 0 else ''}{gap}%</b>"
                        f"{', 직전 경매일 하동산 ' + _won(it['mine_prev']) if it.get('mine_prev') else ''}</p></div>")
             ach = f" <b class='t-{cls(it['chg'])}'>{_arrow(it['chg'])}</b>" if it["chg"] is not None else ""
-            out.append(f"<div class='avg'><span class='t'>모든 산지 평균</span><b class='num'>{_won(it['pk'])}</b>/kg{ach}"
+            out.append(f"<div class='avg'><span class='t'>모든 산지 평균</span><b class='num'>{_won(it['pk'] * uk)}</b>{' (' + format(uk, 'g') + 'kg)' if uk != 1 else '/kg'}{ach}"
                        f"<br><small>{meta}</small></div>")
         else:
-            out.append(f"<div><div class='big'><b>{_won(it['pk'])}</b><span>/kg</span>{box(it['pk'])}</div>"
+            out.append(f"<div>{big(it['pk'])}"
                        f"<p class='meta'>모든 산지 평균. {meta}</p></div>")
             out.append("<div class='avg none'>오늘 하동산 거래는 아직 없어요.</div>")
-        top = max((m["pk"] for m in it["markets"]), default=1) or 1
-        out.append("<div class='mk'><div class='h'><span>시장</span><span></span><span>하동산</span><span>전체</span></div>")
+        any_mine = any(m["mine"] for m in it["markets"])
+        unit_h = f"{uk:g}kg" if uk != 1 else "kg당"
+        out.append(f"<div class='mk{'' if any_mine else ' solo'}'><div class='h'><span>시장</span>"
+                   + (f"<span>하동산 {unit_h}</span>" if any_mine else "") + f"<span>전체 {unit_h}</span></div>")
         for m in it["markets"]:
-            out.append(f"<div class='r'><span>{e(m['name'])}</span><span class='bar'><i style='width:{m['pk'] / top * 100:.0f}%'></i></span>"
-                       f"<span class='n{' my' if m['mine'] else ''}'>{_won(m['mine']) if m['mine'] else '없음'}</span>"
-                       f"<span class='n'>{_won(m['pk'])}<small>{m['kg']:,}kg</small></span></div>")
+            mine_cell = (f"<span class='n{' my' if m['mine'] else ''}'>{_won(m['mine'] * uk) if m['mine'] else '없음'}</span>"
+                         if any_mine else "")
+            out.append(f"<div class='r'><span>{e(m['name'])}</span>{mine_cell}"
+                       f"<span class='n'>{_won(m['pk'] * uk)}<small>{m['kg']:,}kg</small></span></div>")
         out.append("</div>")
         if it["recent"]:
             out.append("<details class='recent'><summary>하동산 최근 낙찰 10건</summary><div class='scroll'><table>"

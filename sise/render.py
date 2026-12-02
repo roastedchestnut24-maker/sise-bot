@@ -13,7 +13,7 @@ from .analyze import josa
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 # 카드 PNG(밝은 색 고정)에 쓰는 색. 웹 화면은 아래 CSS 변수(--up, --down)를 씁니다.
-UP, DOWN, BRAND, INK, MUTED, PAPER = "#C4241C", "#1A56B0", "#1F5D3D", "#17251D", "#4F5D55", "#FFFDF8"
+UP, DOWN, BRAND, INK, MUTED, PAPER = "#C4241C", "#1A56B0", "#1F5D3D", "#17251D", "#4F5D55", "#FFFFFF"
 LINE, RULE = "#DCDEDA", "#B9BDB8"
 WEEK = "월화수목금토일"
 
@@ -63,6 +63,11 @@ def date_label(ymd, short=False):
     return f"{d.month}월 {d.day}일({WEEK[d.weekday()]})"
 
 
+def ton(t):
+    """톤 수를 읽기 쉽게: 1톤 이상은 '2,171톤', 미만은 '300kg'."""
+    return f"{t:,.0f}톤" if t >= 10 else (f"{t:.1f}톤" if t >= 1 else f"{t * 1000:,.0f}kg")
+
+
 def spec(c):
     return f"{c['base']} {c['unit_kg']:g}kg"
 
@@ -74,7 +79,7 @@ def spark_svg(c, small=False):
     mn, mx = min(pts), max(pts)
     rng = (mx - mn) or 1
     n = len(pts)
-    w, h = (64, 24) if small else (300, 56)
+    w, h = (64, 24) if small else (300, 80)
     xy = [(3 + i * ((w - 6) / (n - 1)), 3 + (1 - (p - mn) / rng) * (h - 6)) for i, p in enumerate(pts)]
     line = " ".join(f"{x:.1f},{y:.1f}" for x, y in xy)
     lx, ly = xy[-1]
@@ -82,7 +87,9 @@ def spark_svg(c, small=False):
     dot = f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="{2.5 if small else 3.5}" class="sdot"/>'
     return (f'<svg class="spark{" sm" if small else ""} {chg_cls(c["chg"])}" viewBox="0 0 {w} {h}" role="img" aria-label="{e(label)}">'
             f'<polyline points="{line}" fill="none" stroke-width="{1.75 if small else 2}" stroke-linejoin="round" '
-            f'stroke-linecap="round" vector-effect="non-scaling-stroke"/>{dot}</svg>')
+            f'stroke-linecap="round" vector-effect="non-scaling-stroke"/>{dot}</svg>'
+            + ("" if small else f'<div class="spark-v"><span>{date_label(c["spark"][0][0], True)} {won(pts[0])}</span>'
+               f'<span>최고 {won(mx)}, 최저 {won(mn)}</span><span>{date_label(c["spark"][-1][0], True)} {won(pts[-1])}</span></div>'))
 
 
 # 보고서와 속보가 함께 쓰는 색·글꼴·기본 모양. 앱 화면: 숲색 바탕 위 흰 카드, 아래 탭 막대.
@@ -92,10 +99,10 @@ BASE_CSS = """
    critique: a phone app for one farm family; the signature is the my-crops board, white cards on a forest-green ground */
 /* Hallmark · waive 26b · no control on these pages can be disabled · search, filter chips and links only */
 :root{color-scheme:light;
- --g:#1F5D3D;--g2:#2A6B4A;--g3:#174B31;--on-g:#FFFDF8;--on-g-muted:#D3E6D9;
- --bg:var(--g);--surface:#FFFDF8;--sunk:#F2EFE6;--ink:#17251D;--muted:#4F5D55;--faint:#6F7B74;--line:#E5E1D6;--rule:#C9C5B8;
- --brand:#1F5D3D;--brand-ink:#FFFDF8;--brand-soft:#E6F0E8;--brand-mid:#8FB89C;
- --accent:#F5B48A;--accent-ink:#46260F;--focus:#E9C547;
+ --g:#1F5D3D;--g2:#2A6B4A;--g3:#174B31;--on-g:#FFFFFF;--on-g-muted:#D3E6D9;
+ --bg:#F2F4F2;--surface:#FFFFFF;--sunk:#F4F6F4;--ink:#17251D;--muted:#4F5D55;--faint:#6F7B74;--line:#E3E7E4;--rule:#C5CCC7;
+ --brand:#1F5D3D;--brand-ink:#FFFFFF;--brand-soft:#E8F1EA;--brand-mid:#8FB89C;
+ --focus:#E9A800;
  --up:#C4241C;--up-soft:#FBE9E7;--down:#1A56B0;--down-soft:#E6EEF9;--flat-soft:#EEEBE3;
  --warn:#865600;--warn-soft:#FBF0D9;--warn-line:#E7CF9C;
  --shadow-card:0 12px 28px -18px rgb(10 40 25 / .55);
@@ -104,33 +111,33 @@ BASE_CSS = """
  --radius-card:24px;--radius-control:16px;--radius-pill:999px;--dur-micro:90ms;--dur-short:160ms}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
  --g:#0F2819;--g2:#183824;--g3:#0A1D12;--on-g:#EAF2EC;--on-g-muted:#AFC7B7;
- --surface:#17231C;--sunk:#1F2C24;--ink:#E9EFEA;--muted:#A9B5AD;--faint:#8A968E;--line:#26352C;--rule:#3A4B40;
+ --bg:#0D1310;--surface:#18201B;--sunk:#202A24;--ink:#E9EFEA;--muted:#A9B5AD;--faint:#8A968E;--line:#26352C;--rule:#3A4B40;
  --brand:#9FD3AE;--brand-ink:#0F2819;--brand-soft:#1E3326;--brand-mid:#3F6B4E;
  --up:#FF7B71;--up-soft:#3A1D1B;--down:#8AB0F6;--down-soft:#1A2538;--flat-soft:#25302A;
  --warn:#EDB85E;--warn-soft:#33291A;--warn-line:#5A4622;--shadow-card:none}}
 :root[data-theme="dark"]{color-scheme:dark;
  --g:#0F2819;--g2:#183824;--g3:#0A1D12;--on-g:#EAF2EC;--on-g-muted:#AFC7B7;
- --surface:#17231C;--sunk:#1F2C24;--ink:#E9EFEA;--muted:#A9B5AD;--faint:#8A968E;--line:#26352C;--rule:#3A4B40;
+ --bg:#0D1310;--surface:#18201B;--sunk:#202A24;--ink:#E9EFEA;--muted:#A9B5AD;--faint:#8A968E;--line:#26352C;--rule:#3A4B40;
  --brand:#9FD3AE;--brand-ink:#0F2819;--brand-soft:#1E3326;--brand-mid:#3F6B4E;
  --up:#FF7B71;--up-soft:#3A1D1B;--down:#8AB0F6;--down-soft:#1A2538;--flat-soft:#25302A;
  --warn:#EDB85E;--warn-soft:#33291A;--warn-line:#5A4622;--shadow-card:none}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;overflow-x:clip}
 body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:17px;line-height:1.55;
- word-break:keep-all;overflow-wrap:anywhere;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+ word-break:keep-all;overflow-wrap:anywhere;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 a{color:var(--brand)}
 h1,h2,h3{margin:0;font-family:var(--font-display);font-weight:800;letter-spacing:-.02em;line-height:1.2;text-wrap:balance;min-width:0;overflow-wrap:break-word}
 p{margin:0}
 .num,b{font-variant-numeric:tabular-nums}
 .muted{color:var(--muted)}
 .fig{font-family:var(--font-display);font-weight:800;letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums}
-.chip{display:inline-flex;align-items:center;font-size:15px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;border-radius:var(--radius-pill);padding:4px 12px}
-.chip.big{font-size:17px;padding:4px 12px}
-.chip.up{color:var(--up);background:var(--up-soft)}
-.chip.down{color:var(--down);background:var(--down-soft)}
-.chip.flat{color:var(--muted);background:var(--flat-soft)}
+.chip{display:inline-flex;align-items:center;font-size:16px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip.big{font-size:20px}
+.chip.up{color:var(--up)}
+.chip.down{color:var(--down)}
+.chip.flat{color:var(--muted)}
 .t-up{color:var(--up)}.t-down{color:var(--down)}.t-flat{color:var(--muted)}
-.badge{display:inline-block;font-size:14px;font-weight:700;border-radius:var(--radius-pill);padding:0 8px;line-height:24px;white-space:nowrap;vertical-align:middle}
+.badge{display:inline-block;font-size:14px;font-weight:700;border-radius:6px;padding:0 8px;line-height:24px;white-space:nowrap;vertical-align:middle}
 .badge.warn{color:var(--warn);background:var(--warn-soft)}
 .badge.thin{color:var(--muted);background:var(--flat-soft)}
 .badge.mine{color:var(--brand-ink);background:var(--brand)}
@@ -139,10 +146,11 @@ p{margin:0}
 .rt th,.rt td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
 .rt th{font-size:14px;font-weight:500;color:var(--muted)}
 .rt .r{text-align:right}
-.sec-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin:0 4px 12px;color:var(--on-g)}
+.sec-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin:0 4px 12px;color:var(--ink)}
 .sec-h h2{font-size:22px;white-space:nowrap}
-.sec-h p{font-size:14px;color:var(--on-g-muted)}
-.spark{display:block;width:100%;max-width:340px;height:56px}
+.sec-h p{font-size:14px;color:var(--muted)}
+.spark{display:block;width:100%;max-width:340px;height:80px}
+.spark-v{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);max-width:340px;font-variant-numeric:tabular-nums}
 .spark.sm{width:64px;height:24px}
 .spark polyline{stroke:var(--muted)}
 .spark.up polyline{stroke:var(--up)}.spark.down polyline{stroke:var(--down)}
@@ -152,31 +160,32 @@ details>summary{cursor:pointer}
 details>summary::-webkit-details-marker{display:none}
 a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:12px;transition:none}
 .appbar{position:sticky;top:0;z-index:10;background:var(--g);color:var(--on-g)}
-.appbar .in{max-width:760px;margin:0 auto;padding:8px 16px 0;display:flex;flex-direction:column;gap:4px}
+.appbar .in{max-width:760px;margin:0 auto;padding:4px 16px 0;display:flex;flex-direction:column}
 .appbar .ttl{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:12px}
 .appbar .ttl b{font-family:var(--font-display);font-size:20px;font-weight:800;letter-spacing:-.02em}
 .appbar .ttl span{font-size:15px;color:var(--on-g-muted)}
-.seg{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 0 12px}
-.seg a{flex:none;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:var(--radius-pill);background:var(--g2);color:var(--on-g);
- font-size:15px;font-weight:700;text-decoration:none;transition:background-color var(--dur-short)}
-.seg a:hover{background:var(--g3)}
+.seg{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -8px}
+.seg a{flex:none;min-height:44px;display:flex;align-items:center;padding:0 8px;color:var(--on-g-muted);border-bottom:3px solid transparent;
+ font-size:16px;font-weight:700;text-decoration:none;transition:color var(--dur-short),border-color var(--dur-short)}
+.seg a:hover{color:var(--on-g)}
+.seg a.on{color:var(--on-g);border-bottom-color:var(--on-g)}
 .seg a:active{transform:translateY(1px)}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr}
-.tabbar a{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:15px;font-weight:700;color:var(--muted);text-decoration:none}
-.tabbar a svg{width:22px;height:22px}
-.tabbar a[aria-current=page]{color:var(--brand)}
+.tabbar a{min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:16px;font-weight:700;color:var(--muted);text-decoration:none;border-top:3px solid transparent}
+.tabbar a svg{width:24px;height:24px}
+.tabbar a[aria-current=page]{color:var(--brand);border-top-color:var(--brand)}
 .tabbar a:active{transform:translateY(1px)}
 .wrap{max-width:760px;margin:0 auto;padding:8px 16px 40px;display:flex;flex-direction:column;gap:32px}
 section{scroll-margin-top:120px}
-footer{font-size:14px;line-height:1.7;color:var(--on-g-muted);padding:0 4px}
-footer a{color:var(--on-g)}
+footer{font-size:14px;line-height:1.7;color:var(--muted);padding:0 4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 """
 
 CSS = BASE_CSS + """
-.head{color:var(--on-g);display:flex;flex-direction:column;gap:16px;padding:8px 4px 0}
-.head h1{font-size:28px;line-height:1.3}
+.head{background:var(--g);color:var(--on-g);display:flex;flex-direction:column;gap:12px;margin:-8px -16px 0;padding:16px 20px 24px;border-radius:0 0 var(--radius-card) var(--radius-card)}
+.head h1{font-size:26px;line-height:1.35}
+.head .lead{font-size:16px;color:var(--on-g-muted)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .stat{background:var(--g2);border-radius:var(--radius-control);padding:12px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .stat span{font-size:14px;color:var(--on-g-muted)}
@@ -190,6 +199,8 @@ CSS = BASE_CSS + """
 .mi .hd .badges{margin-left:auto;display:flex;gap:4px}
 .mi .pr{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .mi .pr .fig{font-size:36px;line-height:1.05}
+.mi .lbl{font-size:14px;color:var(--muted);margin-bottom:-8px}
+.mi.thin .pr .fig{font-size:26px;color:var(--muted)}
 .kv{display:flex;flex-direction:column;border-top:1px solid var(--line)}
 .kv div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}
 .kv div span{color:var(--muted);font-size:15px}
@@ -203,8 +214,8 @@ CSS = BASE_CSS + """
 .mi .opts>summary::after,.allrank>summary::after,.how>summary::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-3px);margin-right:4px}
 .mi .opts[open]>summary::after,.allrank[open]>summary::after,.how[open]>summary::after{transform:rotate(225deg)}
 .mi .opts div{display:flex;justify-content:space-between;font-size:15px;padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
-.off{font-size:14px;color:var(--on-g-muted);margin:12px 4px 0}
-.small{font-size:14px;color:var(--on-g-muted);margin:8px 4px 0}
+.off{font-size:14px;color:var(--muted);margin:12px 4px 0}
+.small{font-size:14px;color:var(--muted);margin:8px 4px 0}
 .movers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px 32px}
 .movers h3{font-size:17px;margin-bottom:4px}
 .mv{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
@@ -218,15 +229,15 @@ CSS = BASE_CSS + """
 .rank .half.l{justify-content:flex-end;border-right:1px solid var(--rule)}
 .rank .half i{display:block;height:8px}
 .tools{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
-.search{display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:var(--radius-control);padding:0 16px;height:52px;color:var(--muted)}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius-control);scroll-margin-top:140px;padding:0 16px;height:52px;color:var(--muted)}
 .search input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:17px;color:var(--ink);outline:none;height:100%}
 .tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;align-items:center}
-.tabs button,.ghost{flex:none;min-height:44px;padding:0 16px;font:inherit;font-size:15px;font-weight:700;border-radius:var(--radius-pill);cursor:pointer;
- border:0;background:var(--g2);color:var(--on-g);transition:background-color var(--dur-short)}
-.tabs button:hover{background:var(--g3)}
+.tabs button,.ghost{flex:none;min-height:44px;padding:0 16px;font:inherit;font-size:15px;font-weight:700;border-radius:8px;cursor:pointer;
+ border:1px solid var(--rule);background:var(--surface);color:var(--ink);transition:background-color var(--dur-short)}
+.tabs button:hover{background:var(--sunk)}
 .tabs button:active,.ghost:active{transform:translateY(1px)}
-.tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
-.tabs .ghost{background:transparent;text-decoration:underline;text-underline-offset:4px;margin-left:auto}
+.tabs button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.tabs .ghost{background:transparent;border-color:transparent;color:var(--brand);text-decoration:underline;text-underline-offset:4px;margin-left:auto}
 .list{background:var(--surface);border-radius:var(--radius-card);overflow:hidden;box-shadow:var(--shadow-card)}
 .item{border-top:1px solid var(--line);scroll-margin-top:120px}
 .item:first-child{border-top:0}
@@ -240,7 +251,7 @@ CSS = BASE_CSS + """
 .item .nm span{font-size:14px;color:var(--muted)}
 .item .pr{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:88px}
 .item .pr b{font-family:var(--font-display);font-size:18px;font-weight:800;letter-spacing:-.02em}
-.item .pr .chip{font-size:14px;padding:0 8px;line-height:24px}
+.item .pr .chip{font-size:15px}
 .body{padding:8px 20px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px 28px;background:var(--sunk)}
 .body h3{margin:0 0 8px;font-size:15px;font-weight:700}
 .body .k{font-size:15px;color:var(--muted);margin:4px 0 0}
@@ -270,12 +281,12 @@ CSS = BASE_CSS + """
 .lede{font-size:15px;margin:0 0 12px}
 .callout{font-size:16px;border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
 .how div{font-size:15px;line-height:1.75;padding-top:4px}
-.totop{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:var(--radius-pill);border:0;background:var(--accent);color:var(--accent-ink);
+.totop{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:12px;border:0;background:var(--brand);color:var(--brand-ink);
  font:inherit;font-size:20px;font-weight:800;cursor:pointer;box-shadow:var(--shadow-card);opacity:0;pointer-events:none;transition:opacity var(--dur-short)}
 .totop.on{opacity:1;pointer-events:auto}
 .totop:active{transform:translateY(1px)}
 @media (max-width:520px){
- .head h1{font-size:24px}.stat b{font-size:22px}.stat{padding:12px}
+ .head h1{font-size:22px}.stat b{font-size:22px}.stat{padding:12px}
  .mi .pr .fig{font-size:32px}
  .item>summary{grid-template-columns:minmax(0,1fr) auto 12px;padding:12px 16px}
  .item .spark.sm{display:none}
@@ -305,6 +316,19 @@ def facts_html(c):
     return f'<div class="facts"><h3>거래 구성</h3>{body}</div>' if body else ""
 
 
+def mine_line(r):
+    """맨 위 제목: 물량이 넉넉한 내 품목의 등락을 한 문장으로."""
+    parts = []
+    for m in r.get("mine", []):
+        if m["thin"] or m["chg"] is None:
+            continue
+        if m["chg"] == 0:
+            parts.append(f'{m["name"]} {won(m["price"])}로 그대로')
+        else:
+            parts.append(f'{josa(m["name"], "은", "는")} {abs(m["chg"]):.1f}% {"올라" if m["chg"] > 0 else "내려"} {won(m["price"])}')
+    return (", ".join(parts[:3]) + ".") if parts else ""
+
+
 def mine_section(r):
     if not r.get("mine") and not r.get("mine_off"):
         return ""
@@ -316,7 +340,7 @@ def mine_section(r):
         kv = ""
         if m["best"]:
             b = m["best"]
-            kv = (f'<div class="kv"><div><span>내 시장 최고, {e(b["market"])}</span><b>{won(b["price"])}</b></div>'
+            kv = (f'<div class="kv"><div><span>내 시장 {len(m["options"])}곳 중 최고, {e(b["market"])}</span><b>{won(b["price"])}</b></div>'
                   f'<div class="net"><span>{e(cost)} 빼면</span><b>{won(b["net"])}</b></div></div>')
         note = '<p class="note">기준 등급 거래가 1톤이 안 돼서 값이 크게 튈 수 있어요.</p>' if shaky else ""
         org = ""
@@ -324,7 +348,7 @@ def mine_section(r):
         if o:
             more = "높아요" if o["prem"] >= 0 else "낮아요"
             where = ", ".join(f'{e(x)} {won(p * m["unit_kg"])}' for x, p, _ in o["markets"])
-            org = (f'<p class="org"><strong>{e(r.get("my_origin") or "내 산지")}산</strong>은 kg당 {won(o["per_kg"])}로 전국 평균보다 '
+            org = (f'<p class="org"><strong>{e(r.get("my_origin") or "내 산지")}산</strong>(모든 등급)은 kg당 {won(o["per_kg"])}로 전국 평균보다 '
                    f'<b class="t-{"up" if o["prem"] >= 0 else "down"}">{abs(o["prem"]):.0f}% {more}</b> ({o["kg"] / 1000:.1f}톤).<br>'
                    f'시장별 {m["unit_kg"]:g}kg 값은 {where}.</p>')
         rt = (r.get("retail") or {}).get(m["name"])
@@ -340,8 +364,8 @@ def mine_section(r):
         # 물량이 적으면 등락을 회색으로 낮춰 크게 강조하지 않습니다
         chg_html = f'<span class="chip big flat">{chg_text(m["chg"])}</span>' if shaky else chip(m["chg"], big=True)
         rows.append(
-            f'<article class="mi card"><div class="hd"><h3>{e(m["name"])}</h3><span class="sp">{e(m["base"])} {m["unit_kg"]:g}kg</span>{badges}</div>'
-            f'<div class="pr"><b class="fig">{won(m["price"])}</b>{chg_html}</div>'
+            f'<article class="mi card{" thin" if shaky else ""}"><div class="hd"><h3>{e(m["name"])}</h3><span class="sp">{e(m["base"])} {m["unit_kg"]:g}kg</span>{badges}</div>'
+            f'<p class="lbl">전국 평균, 전 거래일과 비교</p><div class="pr"><b class="fig">{won(m["price"])}</b>{chg_html}</div>'
             f'{note}{kv}{org}{opts}</article>')
     off = (f'<p class="off">오늘 거래가 없는 내 품목: {e(", ".join(r["mine_off"]))}</p>'
            if r.get("mine_off") else "")
@@ -389,10 +413,10 @@ def item_row(c):
     return (
         f'<details class="item" id="{_item_id(c)}" data-cat="{e(c["cat"])}" data-name="{e(c["name"])}">'
         f'<summary>'
-        f'<span class="nm"><b>{e(c["name"])}{badges}</b><span>{e(spec(c))}, {c["volume_t"]:.1f}톤</span></span>'
+        f'<span class="nm"><b>{e(c["name"])}{badges}</b><span>{e(spec(c))}, {ton(c["volume_t"])}</span></span>'
         f'{spark_svg(c, small=True) or "<span></span>"}'
         f'<span class="pr"><b>{won(c["price"])}</b>{chip(c["chg"])}</span></summary>'
-        f'<div class="body"><div><h3>최근 흐름</h3>{spark_svg(c)}<p class="k">kg당 {won(c["per_kg"])}, 기준 등급 거래 {c["volume_t"]:.1f}톤</p>{hl}</div>'
+        f'<div class="body"><div><h3>최근 흐름</h3>{spark_svg(c)}<p class="k">kg당 {won(c["per_kg"])}, 기준 등급 거래 {ton(c["volume_t"])}</p>{hl}</div>'
         f'<div><h3>등급별 가격 ({c["unit_kg"]:g}kg)</h3>{ladder}</div>'
         f'{facts_html(c)}{alert}</div></details>')
 
@@ -471,7 +495,8 @@ def report_html(r):
 <nav class="seg" aria-label="바로가기">{nav}</nav></div></header>
 <main class="wrap">
 <header class="head">
-<h1>{e(r['headline'])}</h1>
+<h1>{e(mine_line(r) or r['headline'])}</h1>
+{('<p class="lead">' + e(r['headline']) + '</p>') if mine_line(r) else ''}
 <div class="stats">
 <div class="stat"><span>오른 품목</span><b>{r['up_count']}개</b></div>
 <div class="stat"><span>내린 품목</span><b>{r['down_count']}개</b></div>
@@ -510,6 +535,7 @@ def report_html(r):
 <button type="button" class="totop" id="totop" aria-label="맨 위로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button>
 <script>
 (function(){{
+var seg=[].slice.call(document.querySelectorAll('.seg a'));if('IntersectionObserver' in window&&seg.length){{var io=new IntersectionObserver(function(es){{es.forEach(function(x){{if(x.isIntersecting)seg.forEach(function(a){{a.classList.toggle('on',a.getAttribute('href')==='#'+x.target.id)}})}})}},{{rootMargin:'-45% 0px -50% 0px'}});seg.forEach(function(a){{var t=document.querySelector(a.getAttribute('href'));if(t)io.observe(t)}})}}
 var tt=document.getElementById('totop');addEventListener('scroll',function(){{tt.classList.toggle('on',scrollY>900)}},{{passive:true}});tt.addEventListener('click',function(){{scrollTo({{top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}})}});
 var q=document.getElementById('q'),items=[].slice.call(document.querySelectorAll('.item')),f='전체',empty=document.getElementById('empty');
 function apply(){{var s=q.value.trim(),n=0;items.forEach(function(c){{var ok=(f==='전체'||c.dataset.cat===f)&&(!s||c.dataset.name.indexOf(s)>=0);c.style.display=ok?'':'none';if(ok)n++;}});empty.style.display=n?'none':'block';}}
@@ -561,7 +587,7 @@ def card_html(r):
     mine = r.get("mine", [])[:5]
     tight = len(mine) > 3
     shown = r.get("by_volume", [c for c in r["cards"] if not c["missing"]])[:12 if mine else 24]
-    nm_px, pr_px, h = (27, 31, 62) if tight else (30, 34, 76)
+    nm_px, pr_px, h = (28, 32, 72) if tight else (30, 34, 80)
     mine_rows = "".join(
         f'<div style="display:grid;grid-template-columns:200px 1fr 190px;align-items:center;gap:14px;height:{h}px;border-top:{"0" if i == 0 else "1px solid " + LINE}">'
         f'<div style="display:flex;align-items:baseline;gap:10px;white-space:nowrap"><span style="font-family:\'Gabarito\',\'Pretendard Variable\',sans-serif;font-weight:800;letter-spacing:-.02em;font-size:{nm_px}px;font-weight:700">{e(m["name"])}</span>'
@@ -570,7 +596,7 @@ def card_html(r):
         + (f'<span style="font-size:18px;color:{MUTED};white-space:nowrap">물량 적음</span></div>' if m["thin"] else
            f'<span style="font-size:20px;font-weight:700;color:{chg_color(m["chg"])};white-space:nowrap">{chg_text(m["chg"])}</span></div>')
         + f'<div style="text-align:right;font-size:15px;line-height:1.4;color:{MUTED}">'
-        f'{("최고 " + e(m["best"]["market"]) + "<br><b style=\"font-size:18px;color:" + INK + "\">" + won(m["best"]["price"]) + "</b>") if m["best"] else ""}</div></div>'
+        f'{("내 시장 최고 " + e(m["best"]["market"]) + "<br><b style=\"font-size:18px;color:" + INK + "\">" + won(m["best"]["price"]) + "</b>") if m["best"] else ""}</div></div>'
         for i, m in enumerate(mine))
     mine_box = (f'<div style="display:flex;flex-direction:column">'
                 f'<div style="font-size:16px;font-weight:700;color:{BRAND};margin-bottom:2px">내 품목</div>{mine_rows}</div>') if mine else ""
@@ -581,7 +607,7 @@ def card_html(r):
                      f'<b style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px">{e(c["name"].split("(")[0])}</b><span style="font-size:14px">{chg_text(c["chg"], False)}</span></div>')
     legend = "".join(f'<span style="width:14px;height:10px;background:{c}"></span>'
                      for c in ["#1A56B0", "#7FA3DC", "#C9D9F2", "#F6C9C9", "#E57373", "#C4241C"])
-    flagged = f"이상거래 {len(r.get('flagged', []))}건은 보고서에서 원인을 볼 수 있어요" if r.get("flagged") else "품목별 같은 등급끼리 비교"
+    flagged = f"이상거래 {len(r.get('flagged', []))}개 품목은 보고서에서 원인을 볼 수 있어요" if r.get("flagged") else "품목별 같은 등급끼리 비교"
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">{FONT}
 <style>body{{margin:0}}</style></head><body>
 <div id="card" style="width:800px;height:800px;box-sizing:border-box;background:{PAPER};padding:38px 42px 30px;display:flex;flex-direction:column;gap:20px;font-family:'Pretendard Variable',Pretendard,sans-serif;color:{INK};word-break:keep-all;font-variant-numeric:tabular-nums">

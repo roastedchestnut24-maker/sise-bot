@@ -188,6 +188,15 @@ def _base_grade(item, s):
     return max(named.items(), key=lambda kv: kv[1]["kg"])[0]
 
 
+def _and(names):
+    """['피망', '파프리카'] → '피망과 파프리카' (받침에 따라 와/과)."""
+    if len(names) < 2:
+        return "".join(names)
+    last = names[0][-1]
+    has = "가" <= last <= "힣" and (ord(last) - 0xAC00) % 28 != 0
+    return f"{names[0]}{'과' if has else '와'} {names[1]}"
+
+
 def _t(kg):
     return f"{kg / 1000:.1f}톤" if kg >= 1000 else f"{kg:,.0f}kg"
 
@@ -445,10 +454,10 @@ def build(today_ymd, today, prev, history, last_year=None):
     clean_down = [c for c in downs if not c["notes"]]
     parts = []
     if clean_up:
-        names = "·".join(c["name"] for c in clean_up[:2])
+        names = _and([c["name"] for c in clean_up[:2]])
         parts.append(f"{josa(names, '이', '가')} 크게 올랐어요")
     if clean_down:
-        names = "·".join(c["name"] for c in clean_down[:2])
+        names = _and([c["name"] for c in clean_down[:2]])
         parts.append(f"{josa(names, '은', '는')} 많이 내렸어요")
     headline = ". ".join(parts) + "." if parts else "전 거래일 기록이 없어 오늘은 등락을 비교하지 못했어요."
 

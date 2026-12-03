@@ -15,6 +15,13 @@ KST = timezone(timedelta(hours=9))
 def main():
     day = sys.argv[1] if len(sys.argv) > 1 else datetime.now(KST).strftime("%Y-%m-%d")
     print(f"조회일: {day} (서울가락 110001)")
+    # 원래 응답을 그대로 보여 줍니다 (응답 모양이 바뀌었는지 확인용, 인증키는 찍지 않음)
+    import requests
+    for url, extra in ((api.REALTIME_URL, {}), (api.SALE_URL, {})):
+        r = requests.get(url, params={"serviceKey": api._key(), "returnType": "json", "pageNo": 1, "numOfRows": 2,
+                                      "cond[trd_clcln_ymd::EQ]": day, "cond[whsl_mrkt_cd::EQ]": "110001", **extra}, timeout=30)
+        print(url.rsplit("/", 2)[-2], "HTTP", r.status_code, r.headers.get("content-type"))
+        print(r.text[:1200].replace(api._key(), "***"))
     body = api._get(api.REALTIME_URL, {"cond[trd_clcln_ymd::EQ]": day, "cond[whsl_mrkt_cd::EQ]": "110001",
                                        "pageNo": 1, "numOfRows": 200})
     print("전체 건수:", body.get("totalCount"))

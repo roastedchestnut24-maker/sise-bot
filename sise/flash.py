@@ -288,8 +288,13 @@ def prev_trading_day(day, markets):
 def build(day=None):
     now = datetime.now(KST)
     day = day or now.strftime("%Y-%m-%d")
-    markets = _market_list()
-    rows = _fetch(day, markets)
+    try:
+        markets = _market_list()
+        rows = _fetch(day, markets)
+    except api.ServerDown as e:
+        print(f"{e}. 자료를 받을 수 없어 다음 확인 때 다시 볼게요.")
+        (DOCS / "flash.json").write_text(json.dumps({"day": day, "items": []}, ensure_ascii=False), encoding="utf-8")
+        return None
     print(f"{day} 실시간 경매 {len(rows):,}줄")
     if not rows:
         print("오늘 경매 자료가 없어요 (휴장일일 수 있어요).")

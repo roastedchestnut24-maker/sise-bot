@@ -25,6 +25,10 @@ class ApiError(RuntimeError):
     pass
 
 
+class ServerDown(RuntimeError):
+    """공공데이터포털 쪽 서버 장애 (항목 문제가 아니라 아예 자료를 못 받는 상태)."""
+
+
 def _key():
     key = os.environ.get("DATA_GO_KR_KEY", "").strip()
     if not key:
@@ -44,13 +48,17 @@ def _get(url, params, tries=3):
                 body = r.json()
             except ValueError:
                 raise ApiError(f"JSON이 아닌 응답: {r.text[:200]}")
+            # 포털 관문(게이트웨이) 오류: 2026-12-03 처럼 'HTTP 에러(04)' 만 돌려주고 자료가 비는 경우
+            gw = (body.get("OpenAPI_ServiceResponse") or {}).get("cmmMsgHeader")
+            if gw:
+                raise ServerDown(f"공공데이터포털 서버 오류 {gw.get('returnReasonCode')}: {gw.get('returnAuthMsg') or gw.get('errMsg')}")
             resp = body.get("response", body)
             header = resp.get("header", {})
             code = str(header.get("resultCode", "00"))
             if code not in ("0", "00", "000", "INFO-000"):
                 raise ApiError(f"API 오류 {code}: {header.get('resultMsg')}")
             return resp.get("body", {})
-        except (requests.RequestException, ApiError) as e:
+        except (requests.RequestException, ApiError, ServerDown) as e:
             last = e
             time.sleep(2 * (attempt + 1))
     raise last

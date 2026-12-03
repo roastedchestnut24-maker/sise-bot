@@ -199,3 +199,21 @@ def test_물량_적은_내_품목은_등락을_회색으로():
     page = render.report_html(r)
     assert 'chip big flat">▲ 80.0%' in page and "1톤이 안 돼서" in page
     assert "물량 적음" in render.card_html(r)
+
+
+def test_포털_관문_오류는_빈_자료가_아니라_장애로_본다(monkeypatch):
+    import pytest
+    from sise import api
+
+    class R:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"OpenAPI_ServiceResponse": {"cmmMsgHeader": {"errMsg": "HTTP_ERROR", "returnAuthMsg": "HTTP 에러",
+                                                                 "returnReasonCode": "04"}}}
+    monkeypatch.setenv("DATA_GO_KR_KEY", "x")
+    monkeypatch.setattr(api.requests, "get", lambda *a, **k: R())
+    monkeypatch.setattr(api.time, "sleep", lambda s: None)
+    with pytest.raises(api.ServerDown):
+        api._get(api.SALE_URL, {})

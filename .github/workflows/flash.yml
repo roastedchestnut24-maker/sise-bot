@@ -5,6 +5,7 @@ name: 오늘 경매 속보
 on:
   schedule:
     - cron: "0 1 * * *"   # 한국 시간 10:00 (GitHub 사정으로 몇 분~수십 분 늦을 수 있어요)
+    - cron: "0 2-4 * * *" # 11:00 ~ 13:00 다시 확인: 서버 장애로 못 보낸 날만 보내고, 보낸 날은 "이미 보냈어요"로 끝남
   workflow_dispatch:
     inputs:
       force:

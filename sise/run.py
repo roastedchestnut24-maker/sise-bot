@@ -119,12 +119,18 @@ def check(force=False, day=None):
     if sent.get("ymd") == t_ymd and not force:
         why = f"{t_ymd} 보고서는 이미 보냈어요 ({sent.get('at')})."
     else:
-        markets = api.markets(ymd(t - timedelta(days=1)))
-        cur = fetch_day(t_ymd, markets, fresh=True)
-        past = trading_days(t - timedelta(days=1), markets, need=6)
+        down = None
+        try:
+            markets = api.markets(ymd(t - timedelta(days=1)))
+            cur = fetch_day(t_ymd, markets, fresh=True)
+            past = trading_days(t - timedelta(days=1), markets, need=6)
+        except api.ServerDown as e:
+            down, cur, past = e, None, []
         c = completeness(cur, past)
         late = now.hour >= SEND_DEADLINE_HOUR
-        if not cur:
+        if down:
+            why = f"{down}. 자료를 받을 수 없어 다음 확인 때 다시 볼게요."
+        elif not cur:
             why = f"{t_ymd} 거래 기록이 아직 없어요" + (" (휴장일로 보고 오늘은 쉬어요)." if late else ". 다음 확인 때 다시 볼게요.")
         else:
             full = c and c["kg_ratio"] >= 0.75 and c["markets"] >= c["ref_markets"] - 1

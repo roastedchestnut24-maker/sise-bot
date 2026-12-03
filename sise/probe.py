@@ -22,6 +22,12 @@ def main():
                                       "cond[trd_clcln_ymd::EQ]": day, "cond[whsl_mrkt_cd::EQ]": "110001", **extra}, timeout=30)
         print(url.rsplit("/", 2)[-2], "HTTP", r.status_code, r.headers.get("content-type"))
         print(r.text[:1200].replace(api._key(), "***"))
+    # 원인 가르기: ① 가짜 키로 물어보면 관문이 살아 있는지 ② XML 로 ③ 지난 날짜로
+    for label, key, rt, d in (("가짜 키", "TEST", "json", day), ("우리 키, XML", api._key(), "xml", day),
+                              ("우리 키, 11월 20일", api._key(), "json", "2026-11-20")):
+        r = requests.get(api.SALE_URL, params={"serviceKey": key, "returnType": rt, "pageNo": 1, "numOfRows": 1,
+                                               "cond[trd_clcln_ymd::EQ]": d, "cond[whsl_mrkt_cd::EQ]": "110001"}, timeout=30)
+        print(f"[{label}] HTTP {r.status_code}:", r.text[:400].replace(api._key(), "***").replace("\n", " "))
     body = api._get(api.REALTIME_URL, {"cond[trd_clcln_ymd::EQ]": day, "cond[whsl_mrkt_cd::EQ]": "110001",
                                        "pageNo": 1, "numOfRows": 200})
     print("전체 건수:", body.get("totalCount"))

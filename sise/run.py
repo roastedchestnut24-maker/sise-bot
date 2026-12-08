@@ -279,20 +279,27 @@ def build(demo=False, day=None, saved=False):
     png = render.write_all(report, png=True)
     urls = render.public_urls(report)
     mine_lines, thin_names = [], []
-    for m in report["mine"]:
+    odd_names = []
+    # 이상거래 없는 품목, 물량 많은 순으로 3줄 (12월 대봉감처럼 주력이 빠지지 않게)
+    for m in sorted(report["mine"], key=lambda m: -(m.get("volume_t") or 0)):
         if m["thin"]:
             thin_names.append(m["name"])
+            continue
+        if m["notes"]:
+            odd_names.append(m["name"])
             continue
         if len(mine_lines) >= 3:
             continue
         line = f"{m['name']} {m['unit_kg']:g}kg {render.won(m['price'])} {render.chg_text(m['chg'])}"
         if m.get("origin"):
-            line += f", 하동산 {render.won(m['origin']['per_kg'] * m['unit_kg'])}"
+            line += f", 하동산(전 등급) {render.won(m['origin']['per_kg'] * m['unit_kg'])}"
         elif m["best"]:
             line += f", 최고 {m['best']['market']}"
         mine_lines.append(line)
     if thin_names:
         mine_lines.append("물량 적음: " + ", ".join(thin_names))
+    if odd_names:
+        mine_lines.append("값 확인 필요: " + ", ".join(odd_names))
     # 11시 마감에 덜 찬 자료로 보낼 때 알려 줍니다
     past_kg = [s_.get("_kg", 0) for _, s_ in hist[:-1] if s_.get("_kg")]
     fill = today.get("_kg", 0) / median(past_kg) if past_kg else 1

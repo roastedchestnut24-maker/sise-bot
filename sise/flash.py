@@ -77,6 +77,13 @@ def _origin(r):
     return MY["origin"] in (r.get("plor_nm") or "")
 
 
+def _main_pack(rows):
+    kg = defaultdict(float)
+    for r in rows:
+        kg[_num(r.get("unit_qty"))] += r["_kg"]
+    return max(kg, key=kg.get) if kg else None
+
+
 def summarize(rows, prev_rows):
     items = {i["name"]: i for i in ITEMS}
     out = []
@@ -110,7 +117,8 @@ def summarize(rows, prev_rows):
         m_now, m_prev = (_agg(mine)["pk"] if mine else None), (_agg(pmine)["pk"] if pmine else None)
         recent = sorted(mine, key=lambda r: r.get("scsbd_dt") or "", reverse=True)[:10]
         out.append({
-            "name": name, "unit_kg": item.get("unit_kg"), **a, "prev": p["pk"], "chg": chg,
+            # 포장 단위: config 에 없으면 정식 보고서처럼 그날 물량이 가장 많은 포장(곶감·대봉감 등)
+            "name": name, "unit_kg": item.get("unit_kg") or _main_pack(rs), **a, "prev": p["pk"], "chg": chg,
             "mine": _agg(mine) if mine else None, "markets": markets, "mine_prev": m_prev,
             "mine_chg": (round((m_now / m_prev - 1) * 100, 1)
                          if m_now and m_prev and enough(_agg(mine)) and enough(_agg(pmine)) else None),
@@ -149,7 +157,7 @@ def text_message(day, at, items):
             continue
         if it.get("mine"):   # 하동산 값을 맨 앞에, 전체 평균은 괄호 안에
             s = f"{it['name']} 하동 {_won(it['mine']['pk'])} {_arrow(it.get('mine_chg'))}".rstrip()
-            s += f" (전체 {it['pk']:,})"
+            s += f" (전체 {_won(it['pk'])})"
         else:
             s = f"{it['name']} 전체 {_won(it['pk'])} {_arrow(it['chg'])}".rstrip()
         solid = [m for m in it["markets"] if not m.get("few")]
@@ -171,7 +179,7 @@ CSS = BASE_CSS + """
 .head{background:var(--g);color:var(--on-g);display:flex;flex-direction:column;gap:12px;margin:-8px -16px 0;padding:16px 20px 20px;border-radius:0 0 var(--radius-card) var(--radius-card)}
 .head h1{font-size:26px;line-height:1.3}
 .head p{font-size:15px;color:var(--on-g-muted);line-height:1.65}
-.head .live{align-self:flex-start;background:var(--surface);color:var(--brand);border-radius:8px;padding:4px 12px;font-size:15px;font-weight:700}
+.head .live{align-self:flex-start;color:var(--on-g-muted);font-size:15px;font-weight:700}
 .how{background:var(--g2);border-radius:var(--radius-control);padding:0 16px}
 .how>summary{list-style:none;min-height:48px;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700;color:var(--on-g)}
 .how>summary::after,.recent>summary::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-3px);margin-right:4px}
@@ -186,7 +194,7 @@ CSS = BASE_CSS + """
 .big span{font-size:16px;color:var(--muted)}
 .perkg{font-size:15px;color:var(--muted);margin-top:4px}
 .meta{font-size:15px;color:var(--muted);margin-top:4px}
-.avg{background:var(--sunk);border-radius:var(--radius-control);padding:12px 16px;font-size:16px;line-height:1.6}
+.avg{border-top:1px solid var(--line);padding-top:12px;font-size:16px;line-height:1.6}
 .avg .t{font-size:14px;color:var(--muted);display:block}
 .avg small{font-size:14px;color:var(--muted)}
 .avg.none{color:var(--muted);font-size:15px}
@@ -200,7 +208,8 @@ CSS = BASE_CSS + """
 .mk .r:last-child{border-bottom:0}
 .mk .n,.mk .h span:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
 .mk .n small{display:block;font-size:14px;color:var(--muted)}
-.mk .my{color:var(--brand);font-weight:700}
+.mk .my{color:var(--ink);font-weight:700}
+.mk .r.few>span{color:var(--muted)}.mk .r.few .my{color:var(--muted);font-weight:500}
 .recent{border-top:1px solid var(--line)}
 .recent>summary{list-style:none;min-height:48px;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700;color:var(--brand)}
 .recent .scroll{overflow-x:auto}
@@ -289,7 +298,7 @@ def page(day, at, prev_day, items):
                         f"<p class='perkg'>kg당 {_won(pk)}</p>")
             return f"<div class='big'><b>{_won(pk)}</b><span>/kg</span></div>"
         meta = (f"물량 {it['kg']:,}kg, {it['n']}건, 마지막 낙찰 {it['last'] or '기록 없음'}"
-                f"{', 직전 경매일 ' + _won(it['prev']) if it['prev'] else ''}")
+                f"{', 직전 경매일 같은 시각까지 ' + (format(uk, 'g') + 'kg ' if uk != 1 else 'kg당 ') + _won(it['prev'] * uk) if it['prev'] else ''}")
         mn = it["mine"]
         lead_chg = it.get("mine_chg") if mn else it["chg"]   # 하동산이 있으면 하동산 등락을 크게
         wild = lead_chg is not None and abs(lead_chg) > 50   # 반 넘게 움직이면 거래 구성 차이일 때가 많아 회색으로
@@ -299,8 +308,8 @@ def page(day, at, prev_day, items):
         if mn:   # 하동산 값을 맨 앞에 크게, 전체 평균은 그 아래 작게
             gap = round((mn["pk"] / it["pk"] - 1) * 100, 1)
             out.append(f"<div><span class='lead'>하동산</span>{big(mn['pk'])}"
-                       f"<p class='meta'>하동산 {mn['kg']:,}kg, 전체 평균보다 <b class='t-{cls(gap)}'>{'+' if gap >= 0 else ''}{gap}%</b>"
-                       f"{', 직전 경매일 하동산 ' + _won(it['mine_prev']) if it.get('mine_prev') else ''}</p></div>")
+                       f"<p class='meta'>하동산 {mn['kg']:,}kg, 모든 산지 평균보다 <b>{abs(gap)}% {'높음' if gap >= 0 else '낮음'}</b>"
+                       f"{', 직전 경매일 하동산 ' + _won(it['mine_prev'] * uk) if it.get('mine_prev') else ''}</p></div>")
             ach = f" <b class='t-{cls(it['chg'])}'>{_arrow(it['chg'])}</b>" if it["chg"] is not None else ""
             out.append(f"<div class='avg'><span class='t'>모든 산지 평균</span><b class='num'>{_won(it['pk'] * uk)}</b>{' (' + format(uk, 'g') + 'kg)' if uk != 1 else '/kg'}{ach}"
                        f"<br><small>{meta}</small></div>")
@@ -315,8 +324,8 @@ def page(day, at, prev_day, items):
         for m in it["markets"]:
             mine_cell = (f"<span class='n{' my' if m['mine'] else ''}'>{_won(m['mine'] * uk) if m['mine'] else '없음'}</span>"
                          if any_mine else "")
-            out.append(f"<div class='r'><span>{e(m['name'])}</span>{mine_cell}"
-                       f"<span class='n'>{_won(m['pk'] * uk)}<small>{m['kg']:,}kg</small></span></div>")
+            out.append(f"<div class='r{' few' if m.get('few') else ''}'><span>{e(m['name'])}</span>{mine_cell}"
+                       f"<span class='n'>{_won(m['pk'] * uk)}<small>{'참고, ' if m.get('few') else ''}{m['kg']:,}kg</small></span></div>")
         out.append("</div>")
         if it.get("rows"):
             rows_json = e(json.dumps(it["rows"], ensure_ascii=False, separators=(",", ":")))

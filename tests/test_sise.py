@@ -164,7 +164,7 @@ def test_속보는_하동산_값을_맨_앞에():
     line = flash.text_message("2026-11-28", "10:00", [it]).splitlines()[1]
     assert line.startswith("밤 하동 6,500원 ▲30.0%")
     page = flash.page("2026-11-28", "10:00", "2026-11-27", [it])
-    assert page.index("하동산") < page.index("전체 평균")
+    assert page.index("하동산") < page.index("모든 산지 평균")
 
 
 # ── 마트 소매가 (KAMIS) ──────────────────────────────
@@ -246,3 +246,13 @@ def test_속보_건별_목록은_시장_산지로_골라_볼_수_있게_담긴�
     assert it["rows"][0]["prc"] == 24_000 and it["rows"][0]["each"] == 4
     page = flash.page("2026-11-28", "10:00", "2026-11-27", [it])
     assert "경매 건별로 보기 (2건)" in page and "하동산만" in page
+
+
+def test_이상거래_내_품목은_제목에서_빼고_확인_안내():
+    from sise import render
+    mk = lambda name, chg, notes: {"name": name, "thin": False, "chg": chg, "price": 4_900, "notes": notes}
+    r = {"mine": [mk("밤", 6.0, []), mk("건고사리", -32.5, [{"title": "x"}])]}
+    line = render.mine_line(r)
+    assert "밤은 6.0% 올라" in line
+    assert "32.5" not in line and "건고사리는 거래가 고르지 않아" in line
+    assert 'chip flat' in render.chip(-32.5, dim=True)

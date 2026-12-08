@@ -506,7 +506,8 @@ def build(today_ymd, today, prev, history, last_year=None):
         mine.append({"name": name, "base": c["base"], "unit_kg": c["unit_kg"], "price": c["price"], "per_kg": c["per_kg"],
                      "chg": c["chg"], "thin": c["thin"], "volume_t": c["volume_t"],
                      "best": opts[0] if opts and not opts[0]["few"] else None, "options": opts,
-                     "origin": origin, "notes": c["notes"]})
+                     "origin": origin, "notes": c["notes"], "vol_prev": c.get("vol_prev"),
+                     "thin_kg": next((i.get("thin_kg", THIN_KG) for i in ITEMS if i["name"] == name), THIN_KG)})
 
     featured = next((c for c in cards if c["name"] == FEATURED and not c["missing"]), None)
     flagged = [c for c in cards if not c["missing"] and c["notes"]]

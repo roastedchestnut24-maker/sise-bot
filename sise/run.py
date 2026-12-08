@@ -78,13 +78,21 @@ def fetch_day(day, markets, fresh=False):
     return s
 
 
-def trading_days(start, markets, need, max_back=14):
-    """start 부터 거꾸로 데이터 있는 날을 need 개 찾습니다."""
+MIN_MARKETS = 8   # 일요일처럼 한두 시장만 연 날은 비교 기준으로 쓰지 않습니다 (2026-12-07 '비교 없음' 사고)
+
+
+def is_trading(s):
+    """제대로 된 거래일인지: 시장 8곳 이상에서 거래가 있었는지."""
+    return bool(s) and s.get("_markets", 0) >= MIN_MARKETS
+
+
+def trading_days(start, markets, need, max_back=14, keep_first=False):
+    """start 부터 거꾸로 거래일을 need 개 찾습니다. keep_first 면 start 날은 작아도 넣습니다(보고서 대상일)."""
     found = []
     d = start
     for _ in range(max_back):
         s = fetch_day(ymd(d), markets)
-        if s:
+        if s and (is_trading(s) or (keep_first and d == start)):
             found.append((ymd(d), s))
             if len(found) >= need:
                 break
@@ -130,6 +138,10 @@ def check(force=False, day=None):
         late = now.hour >= SEND_DEADLINE_HOUR
         if down:
             why = f"{down}. 자료를 받을 수 없어 다음 확인 때 다시 볼게요."
+        elif cur and not is_trading(cur) and late:
+            why = f"{t_ymd} 은 {cur.get('_markets', 0)}개 시장만 열어 휴장일로 보고 오늘은 쉬어요."
+        elif cur and not is_trading(cur):
+            why = f"{t_ymd} 정산이 {cur.get('_markets', 0)}개 시장만 들어왔어요. 다음 확인 때 다시 볼게요."
         elif not cur:
             why = f"{t_ymd} 거래 기록이 아직 없어요" + (" (휴장일로 보고 오늘은 쉬어요)." if late else ". 다음 확인 때 다시 볼게요.")
         else:
@@ -224,7 +236,7 @@ def saved_history(start, need=7, max_back=14):
     found, d = [], start
     for _ in range(max_back):
         s = load_hist(ymd(d))
-        if s:
+        if is_trading(s):
             found.append((ymd(d), s))
             if len(found) >= need:
                 break
@@ -246,7 +258,7 @@ def build(demo=False, day=None, saved=False):
         if not markets:
             sys.exit("도매시장 목록을 받지 못했어요. 인증키와 활용신청(실시간 경매정보)을 확인해 주세요.")
         print(f"도매시장 {len(markets)}곳", flush=True)
-        hist = trading_days(start, markets, need=7)
+        hist = trading_days(start, markets, need=7, keep_first=True)
         hist.reverse()
     if not hist:
         sys.exit("최근 2주 동안 정산 데이터를 찾지 못했어요. 정산정보 API 활용신청이 승인됐는지, 인증키(Decoding)가 맞는지 확인해 주세요.")
@@ -266,22 +278,30 @@ def build(demo=False, day=None, saved=False):
         report["retail"] = kamis.retail()      # KAMIS 키가 없으면 비어 있고, 보고서는 그대로예요
     png = render.write_all(report, png=True)
     urls = render.public_urls(report)
-    ups = [f"{c['name']} {render.chg_text(c['chg'])}" for c in report["ups"][:2]]
-    downs = [f"{c['name']} {render.chg_text(c['chg'])}" for c in report["downs"][:1]]
-    mine_lines = []
-    for m in report["mine"][:3]:
-        chg = "물량 적음" if m["thin"] else render.chg_text(m["chg"])
-        line = f"{m['name']} {render.won(m['price'])}({m['unit_kg']:g}kg) {chg}"
-        if m["best"]:
-            line += f", {m['best']['market']} 최고"
+    mine_lines, thin_names = [], []
+    for m in report["mine"]:
+        if m["thin"]:
+            thin_names.append(m["name"])
+            continue
+        if len(mine_lines) >= 3:
+            continue
+        line = f"{m['name']} {m['unit_kg']:g}kg {render.won(m['price'])} {render.chg_text(m['chg'])}"
+        if m.get("origin"):
+            line += f", 하동산 {render.won(m['origin']['per_kg'] * m['unit_kg'])}"
+        elif m["best"]:
+            line += f", 최고 {m['best']['market']}"
         mine_lines.append(line)
+    if thin_names:
+        mine_lines.append("물량 적음: " + ", ".join(thin_names))
+    # 11시 마감에 덜 찬 자료로 보낼 때 알려 줍니다
+    past_kg = [s_.get("_kg", 0) for _, s_ in hist[:-1] if s_.get("_kg")]
+    fill = today.get("_kg", 0) / median(past_kg) if past_kg else 1
     latest = {
         "ymd": today_ymd,
-        "title": f"{render.date_label(today_ymd)} 농산물 시세",
+        "title": f"{render.date_label(today_ymd)} 경매 결과",
         "description": ("\n".join(mine_lines) + "\n" if mine_lines else "")
-                       + f"오른 품목 {report['up_count']}, 내린 품목 {report['down_count']}\n"
-                       + ", ".join(ups + downs)
-                       + (f"\n이상거래 {len(report['flagged'])}건은 보고서에 원인 설명" if report.get("flagged") else ""),
+                       + f"시장 분위기: {report['up_count']}개 오름, {report['down_count']}개 내림"
+                       + (f"\n정산 자료가 평소의 {fill * 100:.0f}%만 들어온 상태예요" if fill < 0.75 else ""),
         "card_url": urls["card"],
         "report_url": urls["report"],
     }

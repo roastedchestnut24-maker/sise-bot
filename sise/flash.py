@@ -85,8 +85,14 @@ def summarize(rows, prev_rows):
         if not item:
             continue
         rs, ps = _rows_for(item, rows), _rows_for(item, prev_rows)
+        # 직전 경매일도 오늘 마지막 낙찰 시각까지만 잘라 비교합니다 (오늘 일부를 어제 하루 전체와 견주지 않게)
+        cut = max((r.get("scsbd_dt") or "")[11:19] for r in rs) if rs else ""
+        if cut:
+            ps = [r for r in ps if (r.get("scsbd_dt") or "")[11:19] <= cut]
         a, p = _agg(rs), _agg(ps)
-        chg = round((a["pk"] / p["pk"] - 1) * 100, 1) if a["pk"] and p["pk"] else None
+        # 5건 미만이거나 100kg 미만이면 등락이 크게 튀어 숫자를 숨깁니다
+        enough = lambda x: x["n"] >= 5 and x["kg"] >= 100
+        chg = round((a["pk"] / p["pk"] - 1) * 100, 1) if a["pk"] and p["pk"] and enough(a) and enough(p) else None
         mk = defaultdict(list)
         for r in rs:
             mk[r["whsl_mrkt_nm"]].append(r)
@@ -95,7 +101,9 @@ def summarize(rows, prev_rows):
             g = mk.get(m, [])
             if g:
                 mine = [r for r in g if _origin(r)]
-                markets.append({"name": m, **_agg(g), "mine": _agg(mine)["pk"] if mine else None})
+                ag = _agg(g)
+                markets.append({"name": m, **ag, "mine": _agg(mine)["pk"] if mine else None,
+                                "few": ag["n"] < 3 or ag["kg"] < 100})   # 몇 건뿐이면 '최고'로 뽑지 않음
         markets.sort(key=lambda x: (-(x["mine"] or 0), -(x["pk"] or 0)))   # 하동산 값이 높은 시장부터
         mine = [r for r in rs if _origin(r)]
         pmine = [r for r in ps if _origin(r)]
@@ -104,17 +112,27 @@ def summarize(rows, prev_rows):
         out.append({
             "name": name, "unit_kg": item.get("unit_kg"), **a, "prev": p["pk"], "chg": chg,
             "mine": _agg(mine) if mine else None, "markets": markets, "mine_prev": m_prev,
-            "mine_chg": round((m_now / m_prev - 1) * 100, 1) if m_now and m_prev else None,
+            "mine_chg": (round((m_now / m_prev - 1) * 100, 1)
+                         if m_now and m_prev and enough(_agg(mine)) and enough(_agg(pmine)) else None),
             "last": max((r.get("scsbd_dt") or "" for r in rs), default="")[11:16],
             "recent": [{"t": (r.get("scsbd_dt") or "")[11:16], "m": r.get("whsl_mrkt_nm"), "c": r.get("corp_nm"),
                         "v": r.get("corp_gds_vrty_nm"), "each": _num(r.get("unit_qty")), "n": round(_num(r.get("qty"))),
                         "prc": round(_num(r.get("scsbd_prc"))), "pk": round(r["_pk"])} for r in recent],
+            # 건별 낙찰 목록 (화면에서 시장·산지·품종·포장으로 골라 봄). 최근 300건까지.
+            "rows": [{"t": (r.get("scsbd_dt") or "")[11:16], "m": r.get("whsl_mrkt_nm") or "", "c": r.get("corp_nm") or "",
+                      "o": (r.get("plor_nm") or "").strip(), "v": (r.get("corp_gds_vrty_nm") or "").strip(),
+                      "each": _num(r.get("unit_qty")), "n": round(_num(r.get("qty"))), "prc": round(_num(r.get("scsbd_prc"))),
+                      "h": 1 if _origin(r) else 0}
+                     for r in sorted(rs, key=lambda r: r.get("scsbd_dt") or "", reverse=True)[:300]],
         })
     return out
 
 
 def _won(x):
-    return f"{x:,.0f}원" if x else "-"
+    """1,000원 넘으면 100원 단위로 (끝자리까지 쓰면 실제보다 정확해 보여서)."""
+    if not x:
+        return "-"
+    return f"{round(x, -2) if x >= 1000 else round(x, -1):,.0f}원"
 
 
 def _arrow(c):
@@ -134,12 +152,14 @@ def text_message(day, at, items):
             s += f" (전체 {it['pk']:,})"
         else:
             s = f"{it['name']} 전체 {_won(it['pk'])} {_arrow(it['chg'])}".rstrip()
-        if len(it["markets"]) > 1:
-            s += f", 최고 {it['markets'][0]['name']}"
+        solid = [m for m in it["markets"] if not m.get("few")]
+        if len(solid) > 1:
+            best = max(solid, key=lambda m: ((m.get("mine") or 0), m.get("pk") or 0))
+            s += f", 최고 {best['name']}"
         lines.append(s)
     none = [it["name"] for it in items if not it["pk"]]
     if none:
-        lines.append("거래 없음: " + "·".join(none))
+        lines.append("거래 없음: " + ", ".join(none))
     text = "\n".join(lines)
     while len(text) > 200 and len(lines) > 2:
         lines = [l.split(", 최고")[0] for l in lines] if any(", 최고" in l for l in lines) else lines[:-1]
@@ -184,6 +204,18 @@ CSS = BASE_CSS + """
 .recent{border-top:1px solid var(--line)}
 .recent>summary{list-style:none;min-height:48px;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700;color:var(--brand)}
 .recent .scroll{overflow-x:auto}
+.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding-bottom:12px}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted);min-width:0}
+.filters select{min-height:44px;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:0 8px;min-width:0}
+.dsum{font-size:15px;padding:8px 12px;background:var(--sunk);border-radius:8px;font-variant-numeric:tabular-nums}
+.dlist{list-style:none;margin:0;padding:0}
+.dlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.dlist li:last-child{border-bottom:0}
+.dlist b{font-size:17px}
+.dlist .pk{text-align:right;font-size:15px;color:var(--muted)}
+.dlist .w{grid-column:1/-1;font-size:14px;color:var(--muted)}
+.dlist .hg{color:var(--brand);font-weight:700}
+.dmore{min-height:44px;width:100%;font:inherit;font-size:15px;font-weight:700;color:var(--brand);background:transparent;border:1px solid var(--rule);border-radius:8px;margin-top:8px;cursor:pointer}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
@@ -198,6 +230,29 @@ TABBAR = ('<nav class="tabbar" aria-label="화면 바꾸기"><div class="in">'
           '<a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>정산 보고서</a>'
           '<a href="flash.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>오늘 경매 속보</a>'
           '</div></nav>')
+
+
+DRILL_JS = """<script>
+(function(){
+function won(x){return Math.round(x).toLocaleString('ko-KR')+'원'}
+document.querySelectorAll('details.drill').forEach(function(d){
+ var rows=JSON.parse(d.dataset.rows),unit=parseFloat(d.dataset.unit)||1,shown=40,ready=false;
+ var sels=[].slice.call(d.querySelectorAll('select')),list=d.querySelector('.dlist'),sum=d.querySelector('.dsum');
+ function fill(sel,k){if(k==='h')return;var c={};rows.forEach(function(r){c[r[k]]=(c[r[k]]||0)+1});
+  var ks=Object.keys(c).sort(function(a,b){return c[b]-c[a]});
+  sel.innerHTML='<option value="">전체</option>'+ks.map(function(v){return '<option value="'+v.replace(/"/g,'&quot;')+'">'+(k==='each'?v+'kg':(v||'미표기'))+' ('+c[v]+')</option>'}).join('');}
+ function pick(){var f={};sels.forEach(function(s){if(s.value!=='')f[s.dataset.k]=s.value});
+  return rows.filter(function(r){for(var k in f){if(String(r[k])!==f[k])return false}return true});}
+ function draw(){var rs=pick(),kg=0,w=0;rs.forEach(function(r){kg+=r.each*r.n;w+=r.prc*r.n});
+  sum.textContent=rs.length?(rs.length+'건, '+Math.round(kg).toLocaleString('ko-KR')+'kg, kg당 평균 '+won(w/kg)+(unit!==1?' ('+unit+'kg로 '+won(w/kg*unit)+')':'')):'고른 조건에 맞는 경매가 없어요.';
+  list.innerHTML=rs.slice(0,shown).map(function(r){return '<li><b>'+won(r.prc)+'</b><span class="pk">kg당 '+won(r.prc/r.each)+'</span>'+
+   '<span class="w">'+r.each+'kg 상자 '+r.n+'개, '+(r.h?'<span class="hg">'+(r.o||'하동')+'</span>':(r.o||'산지 미표기'))+', '+r.m+' '+r.c+(r.v?', '+r.v:'')+', '+r.t+'</span></li>'}).join('')+
+   (rs.length>shown?'<li style="display:block"><button type="button" class="dmore">더 보기 ('+(rs.length-shown)+'건 남음)</button></li>':'');
+  var mb=list.querySelector('.dmore');if(mb)mb.addEventListener('click',function(){shown+=60;draw()});}
+ d.addEventListener('toggle',function(){if(d.open&&!ready){ready=true;sels.forEach(function(s){fill(s,s.dataset.k);s.addEventListener('change',function(){shown=40;draw()})});draw()}});
+});
+})();
+</script>"""
 
 
 def page(day, at, prev_day, items):
@@ -216,7 +271,7 @@ def page(day, at, prev_day, items):
            f"<header class='appbar'><div class='in'><div class='ttl'><b>경매 속보</b><span>{when}</span></div>"
            + (f"<nav class='seg' aria-label='품목 바로가기'>{nav}</nav>" if nav else "") + "</div></header><main class='wrap'>",
            f"<header class='head'><span class='live'>{live}</span><h1>오늘 내 시장 경매값</h1>"
-           f"<p>내 시장 {len(MY['markets'])}곳에서 오늘 낙찰된 값이에요. 등급을 가리지 않은 kg당 평균이고, {prev_txt}과 비교했어요.</p>"
+           f"<p>내 시장 {len(MY['markets'])}곳, 등급 가리지 않은 평균. {prev_txt} 같은 시각까지와 비교.</p>"
            f"<details class='how'><summary>정식 보고서와 왜 다른가요</summary><p>실시간 경매 자료에는 등급과 크기가 나오지 않아요. "
            f"그래서 모든 등급을 섞어 평균을 냈고, 정식 보고서보다 등락이 크게 나올 수 있어요. "
            f"등급별 값은 내일 아침 정식 보고서에서 확인하세요.</p></details></header>"]
@@ -237,8 +292,10 @@ def page(day, at, prev_day, items):
                 f"{', 직전 경매일 ' + _won(it['prev']) if it['prev'] else ''}")
         mn = it["mine"]
         lead_chg = it.get("mine_chg") if mn else it["chg"]   # 하동산이 있으면 하동산 등락을 크게
-        chip = f"<span class='chip big {cls(lead_chg)}'>{_arrow(lead_chg)}</span>" if lead_chg is not None else ""
-        out.append(f"<section class='fcard card' id='f{i}'><div class='hd'><h2>{e(it['name'])}</h2>{chip}</div>")
+        wild = lead_chg is not None and abs(lead_chg) > 50   # 반 넘게 움직이면 거래 구성 차이일 때가 많아 회색으로
+        chip = (f"<span class='chip big {'flat' if wild else cls(lead_chg)}'>{_arrow(lead_chg)}</span>" if lead_chg is not None else "")
+        out.append(f"<section class='fcard card' id='f{i}'><div class='hd'><h2>{e(it['name'])}</h2>{chip}</div>"
+                   + ("<p class='meta'>직전 경매일과 거래 구성이 달라 크게 움직였을 수 있어요. 참고만 하세요.</p>" if wild else ""))
         if mn:   # 하동산 값을 맨 앞에 크게, 전체 평균은 그 아래 작게
             gap = round((mn["pk"] / it["pk"] - 1) * 100, 1)
             out.append(f"<div><span class='lead'>하동산</span>{big(mn['pk'])}"
@@ -261,7 +318,17 @@ def page(day, at, prev_day, items):
             out.append(f"<div class='r'><span>{e(m['name'])}</span>{mine_cell}"
                        f"<span class='n'>{_won(m['pk'] * uk)}<small>{m['kg']:,}kg</small></span></div>")
         out.append("</div>")
-        if it["recent"]:
+        if it.get("rows"):
+            rows_json = e(json.dumps(it["rows"], ensure_ascii=False, separators=(",", ":")))
+            has_mine = any(r["h"] for r in it["rows"])
+            out.append(f"<details class='recent drill' data-rows=\"{rows_json}\" data-unit='{uk:g}'>"
+                       f"<summary>경매 건별로 보기 ({len(it['rows'])}건)</summary>"
+                       "<div class='filters'>"
+                       + ("<label>산지<select data-k='h'><option value=''>전체</option><option value='1'>하동산만</option></select></label>" if has_mine else "")
+                       + "<label>시장<select data-k='m'></select></label><label>품종<select data-k='v'></select></label>"
+                       "<label>포장<select data-k='each'></select></label></div>"
+                       "<p class='dsum'></p><ol class='dlist'></ol></details>")
+        elif it["recent"]:
             out.append("<details class='recent'><summary>하동산 최근 낙찰 10건</summary><div class='scroll'><table>"
                        "<tr><th>시각</th><th>시장, 법인</th><th>포장</th><th>상자당</th><th>kg당</th></tr>")
             for r in it["recent"]:
@@ -272,7 +339,7 @@ def page(day, at, prev_day, items):
         out.append("</section>")
     if quiet:
         out.append(f"<p class='quiet'>오늘 아직 거래가 없는 품목: <b>{e(', '.join(quiet))}</b></p>")
-    out.append("<footer>자료: 한국농수산식품유통공사 실시간 경매정보 (공공데이터포털)</footer></main>" + TABBAR + "</body></html>")
+    out.append("<footer>자료: 한국농수산식품유통공사 실시간 경매정보 (공공데이터포털)</footer></main>" + TABBAR + DRILL_JS + "</body></html>")
     return "".join(out)
 
 

@@ -181,10 +181,19 @@ def _ranked(g):
     return g in GRADE_ORDER
 
 
-def _base_grade(item, s):
+def _base_grade(item, s, history=None):
+    """기준 등급. 정해 둔 등급이 없으면 최근 거래일들(history)에 물량이 가장 많았던 등급을 씁니다.
+    그날 하루 물량으로 고르면 등급이 날마다 바뀌어 등락이 엉뚱하게 나올 수 있어서예요(농업 전문가 검토, 2026-12)."""
     if item.get("grade") and item["grade"] in s["grades"]:
         return item["grade"]
     named = {g: v for g, v in s["grades"].items() if g != NO_GRADE} or s["grades"]
+    vol = defaultdict(float)
+    for _, hs in history or []:
+        for g, v in (hs.get(item["name"]) or {}).get("grades", {}).items():
+            if g in named:
+                vol[g] += v["kg"]
+    if vol:
+        return max(named, key=lambda g: (vol[g], named[g]["kg"]))
     return max(named.items(), key=lambda kv: kv[1]["kg"])[0]
 
 
@@ -345,12 +354,12 @@ def build(today_ymd, today, prev, history, last_year=None):
         if not s:
             cards.append({**item, "missing": True})
             continue
-        base = _base_grade(item, s)
+        base = _base_grade(item, s, history)
         unit = item.get("unit_kg") or s["grades"][base].get("pack") or s.get("pack") or 1
         per_kg = s["grades"][base]["per_kg"]
         price = per_kg * unit
         base_kg = s["grades"][base]["kg"]
-        thin = base_kg < THIN_KG
+        thin = base_kg < item.get("thin_kg", THIN_KG)
 
         chg = None
         ps = prev.get(item["name"]) if prev else None
@@ -479,9 +488,11 @@ def build(today_ymd, today, prev, history, last_year=None):
             if not v:
                 continue
             net_kg = v["per_kg"] * (1 - fee) - (freight.get(m) or 0)
+            # 몇 건뿐인 시장이 '최고'로 뽑히지 않게: 100kg 미만이거나 기준 등급 물량의 3% 미만이면 '참고'
+            few = v["kg"] < max(100, 0.03 * c["volume_t"] * 1000)
             opts.append({"market": m, "price": v["per_kg"] * c["unit_kg"], "net": net_kg * c["unit_kg"],
-                         "kg": v["kg"], "freight": m in freight})
-        opts.sort(key=lambda o: -o["net"])
+                         "kg": v["kg"], "freight": m in freight, "few": few})
+        opts.sort(key=lambda o: (o["few"], -o["net"]))
         all_w = sum(v["per_kg"] * v["kg"] for v in s_["grades"].values())
         all_kg = sum(v["kg"] for v in s_["grades"].values()) or 1
         nat = all_w / all_kg
@@ -493,7 +504,8 @@ def build(today_ymd, today, prev, history, last_year=None):
             origin = {"per_kg": mp, "kg": mo["all"]["kg"], "prem": (mp / nat - 1) * 100,
                       "markets": [[m, v["per_kg"], v["kg"]] for m, v in top_m]}
         mine.append({"name": name, "base": c["base"], "unit_kg": c["unit_kg"], "price": c["price"], "per_kg": c["per_kg"],
-                     "chg": c["chg"], "thin": c["thin"], "best": opts[0] if opts else None, "options": opts,
+                     "chg": c["chg"], "thin": c["thin"], "volume_t": c["volume_t"],
+                     "best": opts[0] if opts and not opts[0]["few"] else None, "options": opts,
                      "origin": origin, "notes": c["notes"]})
 
     featured = next((c for c in cards if c["name"] == FEATURED and not c["missing"]), None)

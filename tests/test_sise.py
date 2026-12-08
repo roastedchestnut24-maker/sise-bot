@@ -134,10 +134,18 @@ def test_속보는_단위_실수로_보이는_줄을_뺀다():
 
 
 def test_속보_등락과_하동산():
-    it = _flash_item([live(24_000, origin="경남 하동군"), live(16_000)], [live(16_000), live(16_000)])
+    it = _flash_item([live(24_000, origin="경남 하동군"), live(16_000)] * 5, [live(16_000)] * 10)
     assert it["pk"] == 5_000 and it["prev"] == 4_000
     assert it["chg"] == 25.0
     assert it["mine"]["pk"] == 6_000
+
+
+def test_속보는_거래가_적으면_등락을_숨기고_같은_시각까지만_비교한다():
+    it = _flash_item([live(24_000)] * 2, [live(16_000)] * 10)
+    assert it["chg"] is None                          # 2건뿐이면 등락 숫자를 내지 않음
+    now = [live(20_000, t="2026-11-28 08:00:00")] * 5
+    prev = [live(16_000, t="2026-11-27 07:00:00")] * 5 + [live(40_000, t="2026-11-27 11:00:00")] * 5
+    assert _flash_item(now, prev)["prev"] == 4_000     # 어제 11시 거래는 비교에서 뺌
 
 
 def test_속보_카톡_글은_200자_이내():
@@ -148,8 +156,8 @@ def test_속보_카톡_글은_200자_이내():
 
 def test_속보는_하동산_값을_맨_앞에():
     rows = [live(24_000, origin="경남 하동군"), live(16_000),
-            live(28_000, origin="경남 하동군", market="부산반여"), live(16_000, market="부산반여")]
-    prev = [live(20_000, origin="경남 하동군"), live(16_000)]
+            live(28_000, origin="경남 하동군", market="부산반여"), live(16_000, market="부산반여")] * 3
+    prev = [live(20_000, origin="경남 하동군"), live(16_000)] * 5
     it = _flash_item(rows, prev)
     assert it["mine_prev"] == 5_000 and it["mine_chg"] == 30.0
     assert it["markets"][0]["name"] == "부산반여"       # 하동산이 더 비싸게 팔린 시장이 먼저
@@ -192,12 +200,13 @@ def test_한줄_요약에_이상거래_품목은_안_쓴다():
     assert not any(n in r["headline"] for n in flagged if n in {c["name"] for c in r["ups"][:2] + r["downs"][:2]})
 
 
-def test_물량_적은_내_품목은_등락을_회색으로():
+def test_물량_적은_내_품목은_아래에_한_줄로_회색_등락():
     prev = _day(5000, 4000, kg_tuk=500, kg_sang=100)
     today = _day(9000, 4000, kg_tuk=500, kg_sang=100)
     r = analyze.build("2026-11-27", today, prev, [("2026-11-26", prev), ("2026-11-27", today)])
     page = render.report_html(r)
-    assert 'chip big flat">▲ 80.0%' in page and "1톤이 안 돼서" in page
+    assert 'chip flat">▲ 80.0%' in page and "500kg뿐이라 참고만" in page
+    assert page.index("거래가 적은 내 품목") < page.index("품목별 시세")
     assert "물량 적음" in render.card_html(r)
 
 
@@ -217,3 +226,23 @@ def test_포털_관문_오류는_빈_자료가_아니라_장애로_본다(monkey
     monkeypatch.setattr(api.time, "sleep", lambda s: None)
     with pytest.raises(api.ServerDown):
         api._get(api.SALE_URL, {})
+
+
+def test_시장_한두_곳만_연_일요일은_비교_기준에서_뺀다(monkeypatch):
+    from datetime import date
+    from sise import run
+    days = {"2026-12-07": {"_markets": 30, "_kg": 1}, "2026-12-06": {"_markets": 1, "_kg": 1},
+            "2026-12-05": {"_markets": 32, "_kg": 1}}
+    monkeypatch.setattr(run, "fetch_day", lambda d, m, fresh=False: days.get(d))
+    got = [d for d, _ in run.trading_days(date(2026, 12, 7), [], need=2, keep_first=True)]
+    assert got == ["2026-12-07", "2026-12-05"]
+
+
+def test_속보_건별_목록은_시장_산지로_골라_볼_수_있게_담긴다():
+    rows = [live(24_000, origin="경남 하동군", t="2026-11-28 09:00:00"), live(16_000, t="2026-11-28 08:00:00"),
+            live(0)]
+    it = _flash_item(rows, [])
+    assert [r["h"] for r in it["rows"]] == [1, 0]          # 최근 낙찰부터, 0원 줄은 빠짐
+    assert it["rows"][0]["prc"] == 24_000 and it["rows"][0]["each"] == 4
+    page = flash.page("2026-11-28", "10:00", "2026-11-27", [it])
+    assert "경매 건별로 보기 (2건)" in page and "하동산만" in page

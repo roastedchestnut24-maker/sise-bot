@@ -4,11 +4,12 @@
 웹 화면은 휴대폰 어두운 화면 설정을 따르고, 카드 PNG 는 늘 밝은 색으로 그립니다.
 """
 import html
+import json
 import zlib
 from datetime import datetime
 from pathlib import Path
 
-from .config import SITE_URL, CATS
+from .config import SITE_URL, CATS, MY
 from .analyze import josa
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
@@ -88,8 +89,8 @@ def spark_svg(c, small=False):
     return (f'<svg class="spark{" sm" if small else ""} {chg_cls(c["chg"])}" viewBox="0 0 {w} {h}" role="img" aria-label="{e(label)}">'
             f'<polyline points="{line}" fill="none" stroke-width="{1.75 if small else 2}" stroke-linejoin="round" '
             f'stroke-linecap="round" vector-effect="non-scaling-stroke"/>{dot}</svg>'
-            + ("" if small else f'<div class="spark-v"><span>{date_label(c["spark"][0][0], True)} {won(pts[0])}</span>'
-               f'<span>최고 {won(mx)}, 최저 {won(mn)}</span><span>{date_label(c["spark"][-1][0], True)} {won(pts[-1])}</span></div>'))
+            + ("" if small else f'<p class="spark-v">{date_label(c["spark"][0][0], True)} {won(pts[0])}에서 오늘 <b>{won(pts[-1])}</b>로. '
+               f'그동안 가장 높을 때 {won(mx)}, 낮을 때 {won(mn)}.</p>'))
 
 
 # 보고서와 속보가 함께 쓰는 색·글꼴·기본 모양. 앱 화면: 숲색 바탕 위 흰 카드, 아래 탭 막대.
@@ -138,8 +139,8 @@ p{margin:0}
 .chip.flat{color:var(--muted)}
 .t-up{color:var(--up)}.t-down{color:var(--down)}.t-flat{color:var(--muted)}
 .badge{display:inline-block;font-size:14px;font-weight:700;border-radius:6px;padding:0 8px;line-height:24px;white-space:nowrap;vertical-align:middle}
-.badge.warn{color:var(--warn);background:var(--warn-soft)}
-.badge.thin{color:var(--muted);background:var(--flat-soft)}
+.badge.warn{color:var(--warn);background:transparent;padding:0}
+.badge.thin{color:var(--muted);background:transparent;padding:0}
 .badge.mine{color:var(--brand-ink);background:var(--brand)}
 .card,.panel{background:var(--surface);color:var(--ink);border-radius:var(--radius-card);padding:20px;box-shadow:var(--shadow-card)}
 .rt{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
@@ -150,10 +151,9 @@ p{margin:0}
 .sec-h h2{font-size:22px;white-space:nowrap}
 .sec-h p{font-size:14px;color:var(--muted)}
 .spark{display:block;width:100%;max-width:340px;height:80px}
-.spark-v{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);max-width:340px;font-variant-numeric:tabular-nums}
+.spark-v{font-size:15px;color:var(--muted);max-width:340px;font-variant-numeric:tabular-nums;margin-top:4px}
 .spark.sm{width:64px;height:24px}
-.spark polyline{stroke:var(--muted)}
-.spark.up polyline{stroke:var(--up)}.spark.down polyline{stroke:var(--down)}
+.spark polyline{stroke:var(--faint)}
 .spark .sdot{fill:var(--muted)}.spark.up .sdot{fill:var(--up)}.spark.down .sdot{fill:var(--down)}
 .nospark{font-size:14px;color:var(--muted);padding:8px 0}
 details>summary{cursor:pointer}
@@ -186,10 +186,6 @@ CSS = BASE_CSS + """
 .head{background:var(--g);color:var(--on-g);display:flex;flex-direction:column;gap:12px;margin:-8px -16px 0;padding:16px 20px 24px;border-radius:0 0 var(--radius-card) var(--radius-card)}
 .head h1{font-size:26px;line-height:1.35}
 .head .lead{font-size:16px;color:var(--on-g-muted)}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.stat{background:var(--g2);border-radius:var(--radius-control);padding:12px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
-.stat span{font-size:14px;color:var(--on-g-muted)}
-.stat b{font-variant-numeric:tabular-nums;font-family:var(--font-display);font-size:26px;font-weight:800;letter-spacing:-.02em;color:var(--on-g);white-space:nowrap}
 .head .sub{font-size:14px;color:var(--on-g-muted)}
 .mine{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
 .mi{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -205,14 +201,14 @@ CSS = BASE_CSS + """
 .kv div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}
 .kv div span{color:var(--muted);font-size:15px}
 .kv div b{font-weight:700;text-align:right}
-.kv .net b{color:var(--brand)}
+.kv .net b{color:var(--ink)}
 .mi .org{font-size:15px;line-height:1.6;background:var(--brand-soft);border-radius:var(--radius-control);padding:12px 16px}
 .mi .org strong{color:var(--brand)}
 .mi .note{font-size:15px;color:var(--warn);background:var(--warn-soft);border-radius:var(--radius-control);padding:8px 12px}
 .mi .say{font-size:15px;color:var(--muted)}
-.mi .opts>summary,.allrank>summary,.how>summary{list-style:none;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700;color:var(--brand)}
-.mi .opts>summary::after,.allrank>summary::after,.how>summary::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-3px);margin-right:4px}
-.mi .opts[open]>summary::after,.allrank[open]>summary::after,.how[open]>summary::after{transform:rotate(225deg)}
+.mi .opts>summary,.allrank>summary,.how>summary,.alerts-d>summary{list-style:none;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700;color:var(--brand)}
+.mi .opts>summary::after,.allrank>summary::after,.how>summary::after,.alerts-d>summary::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-3px);margin-right:4px}
+.mi .opts[open]>summary::after,.allrank[open]>summary::after,.how[open]>summary::after,.alerts-d[open]>summary::after{transform:rotate(225deg)}
 .mi .opts div{display:flex;justify-content:space-between;font-size:15px;padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .off{font-size:14px;color:var(--muted);margin:12px 4px 0}
 .small{font-size:14px;color:var(--muted);margin:8px 4px 0}
@@ -221,17 +217,18 @@ CSS = BASE_CSS + """
 .mv{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 .mv .nm{display:flex;flex-direction:column;line-height:1.35;min-width:0}
 .mv .nm b{font-size:16px;font-weight:700}
-.mv .nm span{font-size:14px;color:var(--muted)}
+.mv .nm span{font-size:15px;color:var(--muted)}
 .mv .bar{display:none}
 .allrank{margin-top:8px;border-top:1px solid var(--line)}
 .rank{display:grid;grid-template-columns:88px minmax(0,1fr) 72px;align-items:center;gap:8px;min-height:32px;font-size:14px}
-.rank .half{flex:1 1 0;display:flex;align-items:center;height:16px}
+.rank .half{flex:1 1 0;display:flex;align-items:center;height:20px}
 .rank .half.l{justify-content:flex-end;border-right:1px solid var(--rule)}
-.rank .half i{display:block;height:8px}
+.rank .half i{display:block;height:10px}
+.rank .half i.cut{background-image:linear-gradient(135deg,transparent 40%,var(--surface) 40%,var(--surface) 60%,transparent 60%)!important;background-size:8px 8px}
 .tools{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
 .search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius-control);scroll-margin-top:140px;padding:0 16px;height:52px;color:var(--muted)}
 .search input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:17px;color:var(--ink);outline:none;height:100%}
-.tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;align-items:center}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .tabs button,.ghost{flex:none;min-height:44px;padding:0 16px;font:inherit;font-size:15px;font-weight:700;border-radius:8px;cursor:pointer;
  border:1px solid var(--rule);background:var(--surface);color:var(--ink);transition:background-color var(--dur-short)}
 .tabs button:hover{background:var(--sunk)}
@@ -248,7 +245,7 @@ CSS = BASE_CSS + """
 .item>summary:active{background:var(--line)}
 .item .nm{display:flex;flex-direction:column;min-width:0;line-height:1.35}
 .item .nm b{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.item .nm span{font-size:14px;color:var(--muted)}
+.item .nm span{font-size:15px;color:var(--muted)}
 .item .pr{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:88px}
 .item .pr b{font-family:var(--font-display);font-size:18px;font-weight:800;letter-spacing:-.02em}
 .item .pr .chip{font-size:15px}
@@ -276,17 +273,45 @@ CSS = BASE_CSS + """
 .mrow{display:grid;grid-template-columns:76px minmax(0,1fr) 92px;align-items:center;gap:12px;font-size:16px;min-height:40px}
 .mrow .tr{height:16px;background:var(--sunk);border-radius:8px;overflow:hidden}
 .mrow .tr i{display:block;height:100%;border-radius:8px;background:var(--brand-mid)}
-.mrow:first-of-type .tr i{background:var(--brand)}
+.mrow.my .tr i{background:var(--brand)}
+.mrow.my span:first-child{font-weight:700;color:var(--brand)}
+.mine-tag{font-size:14px;font-weight:700;color:var(--brand)}
 .mrow span:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .lede{font-size:15px;margin:0 0 12px}
+.mi .lbl2{font-size:14px;color:var(--muted);margin-bottom:4px}
+.mbars{display:flex;flex-direction:column}
+.mb{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:40px;font-size:16px}
+.mb .tr{height:10px;background:var(--sunk);border-radius:5px;overflow:hidden}
+.mb .tr i{display:block;height:100%;border-radius:5px;background:var(--brand-mid)}
+.mb.best .tr i{background:var(--brand)}
+.mb.best span:first-child{font-weight:700}
+.mb>span:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mb small{display:block;font-size:14px;font-weight:400;color:var(--muted)}
+.mb.few span:first-child,.mb.few>span:last-child{color:var(--muted)}
+.mi .memo{font-size:17px;line-height:1.6}
+.mi .org{font-size:16px;line-height:1.65;border-top:1px solid var(--line);padding-top:12px}
+.mi .org strong{color:var(--brand)}
+.mi .org span{display:block;font-size:15px;color:var(--muted)}
+.thinlist{margin-top:12px;padding:16px 20px}
+.thinlist h3{font-size:17px;margin-bottom:4px}
+.thinlist ul{list-style:none;margin:0;padding:0}
+.thinlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-top:1px solid var(--line);align-items:baseline}
+.thinlist li p{grid-column:1/-1;font-size:15px;color:var(--muted)}
+.thinlist .v{display:flex;gap:8px;align-items:baseline}
+.thinlist .sp{font-size:15px;color:var(--muted)}
+.mood{font-size:16px;color:var(--on-g-muted)}
+.mood b{color:var(--on-g)}
+.dnav{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
+.dnav a,.dnav span.nav-off{width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:var(--on-g);text-decoration:none}
+.dnav span.nav-off{opacity:.35}
+.dnav a:hover{background:var(--g3)}
+.dnav b{font-size:17px;font-weight:700}
+.dnav svg{width:22px;height:22px}
+
 .callout{font-size:16px;border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
 .how div{font-size:15px;line-height:1.75;padding-top:4px}
-.totop{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:12px;border:0;background:var(--brand);color:var(--brand-ink);
- font:inherit;font-size:20px;font-weight:800;cursor:pointer;box-shadow:var(--shadow-card);opacity:0;pointer-events:none;transition:opacity var(--dur-short)}
-.totop.on{opacity:1;pointer-events:auto}
-.totop:active{transform:translateY(1px)}
 @media (max-width:520px){
- .head h1{font-size:22px}.stat b{font-size:22px}.stat{padding:12px}
+ .head h1{font-size:22px}
  .mi .pr .fig{font-size:32px}
  .item>summary{grid-template-columns:minmax(0,1fr) auto 12px;padding:12px 16px}
  .item .spark.sm{display:none}
@@ -330,47 +355,60 @@ def mine_line(r):
 
 
 def mine_section(r):
+    """내 품목. 물량이 넉넉한 품목은 큰 카드(시장별 막대, 하동산 비교), 물량 적은 품목은 아래에 한 줄씩."""
     if not r.get("mine") and not r.get("mine_off"):
         return ""
     fee = r.get("fee") or 0
     cost = f"수수료 {fee * 100:g}%" + ("와 운송비" if r.get("has_freight") else "")
-    rows = []
+    origin_nm = r.get("my_origin") or "내 산지"
+    full, small = [], []
     for m in r["mine"]:
-        shaky = m["thin"]
-        kv = ""
+        u = m["unit_kg"]
+        if m["thin"]:
+            small.append(f'<li><div><b>{e(m["name"])}</b> <span class="sp">{e(m["base"])} {u:g}kg</span></div>'
+                         f'<div class="v"><b>{won(m["price"])}</b><span class="chip flat">{chg_text(m["chg"])}</span></div>'
+                         f'<p>기준 등급 거래가 {ton(m.get("volume_t") or 0)}뿐이라 참고만 하세요.</p></li>')
+            continue
+        opts = m["options"]
+        bars = ""
+        if opts:
+            top = max(o["price"] for o in opts) or 1
+            bars = "".join(
+                f'<div class="mb{" few" if o["few"] else ""}{" best" if m["best"] and o is m["best"] else ""}"><span>{e(o["market"])}</span>'
+                f'<div class="tr"><i style="width:{o["price"] / top * 100:.0f}%"></i></div>'
+                f'<span>{won(o["price"])}{"<small>참고, " + ton(o["kg"] / 1000) + "</small>" if o["few"] else ""}</span></div>'
+                for o in opts[:4])
+            bars = f'<div class="mbars"><p class="lbl2">내가 보내는 시장 기준 등급 {u:g}kg 값</p>{bars}</div>'
+        best = ""
         if m["best"]:
             b = m["best"]
-            kv = (f'<div class="kv"><div><span>내 시장 {len(m["options"])}곳 중 최고, {e(b["market"])}</span><b>{won(b["price"])}</b></div>'
-                  f'<div class="net"><span>{e(cost)} 빼면</span><b>{won(b["net"])}</b></div></div>')
-        note = '<p class="note">기준 등급 거래가 1톤이 안 돼서 값이 크게 튈 수 있어요.</p>' if shaky else ""
+            best = (f'<p class="memo">가장 비싼 곳은 <b>{e(b["market"])} {won(b["price"])}</b>. '
+                    f'{e(cost)} 빼면 <b>{won(b["net"])}</b> 남아요.</p>')
         org = ""
         o = m.get("origin")
         if o:
-            more = "높아요" if o["prem"] >= 0 else "낮아요"
-            where = ", ".join(f'{e(x)} {won(p * m["unit_kg"])}' for x, p, _ in o["markets"])
-            org = (f'<p class="org"><strong>{e(r.get("my_origin") or "내 산지")}산</strong>(모든 등급)은 kg당 {won(o["per_kg"])}로 전국 평균보다 '
-                   f'<b class="t-{"up" if o["prem"] >= 0 else "down"}">{abs(o["prem"]):.0f}% {more}</b> ({o["kg"] / 1000:.1f}톤).<br>'
-                   f'시장별 {m["unit_kg"]:g}kg 값은 {where}.</p>')
+            nat = o["per_kg"] / (1 + o["prem"] / 100)
+            diff = (o["per_kg"] - nat) * u
+            word = "비싸요" if diff >= 0 else "싸요"
+            org = (f'<p class="org"><strong>{e(origin_nm)}산</strong> {u:g}kg <b>{won(o["per_kg"] * u)}</b>, '
+                   f'전국 평균보다 <b>{won(abs(diff))} {word}</b>({abs(o["prem"]):.0f}%). '
+                   f'<span>모든 등급을 합친 값이고 {ton(o["kg"] / 1000)} 거래됐어요.</span></p>')
         rt = (r.get("retail") or {}).get(m["name"])
         if rt:
             org += (f'<p class="say">마트 소매가 {won(rt["price"])}'
                     f'{" (" + e(rt["unit"]) + ")" if rt["unit"] else ""}, KAMIS {e(rt["day"])} 기준</p>')
-        rest = m["options"][1:]
-        opts = "".join(f'<div><span>{e(x["market"])}</span><span>{won(x["price"])}</span></div>' for x in rest)
-        opts = f'<details class="opts"><summary>다른 내 시장 {len(rest)}곳 값</summary>{opts}</details>' if rest else ""
-        badges = ('<span class="badge warn">이상거래</span>' if m["notes"] else "") + \
-                 ('<span class="badge thin">물량 적음</span>' if m["thin"] else "")
-        badges = f'<span class="badges">{badges}</span>' if badges else ""
-        # 물량이 적으면 등락을 회색으로 낮춰 크게 강조하지 않습니다
-        chg_html = f'<span class="chip big flat">{chg_text(m["chg"])}</span>' if shaky else chip(m["chg"], big=True)
-        rows.append(
-            f'<article class="mi card{" thin" if shaky else ""}"><div class="hd"><h3>{e(m["name"])}</h3><span class="sp">{e(m["base"])} {m["unit_kg"]:g}kg</span>{badges}</div>'
-            f'<p class="lbl">전국 평균, 전 거래일과 비교</p><div class="pr"><b class="fig">{won(m["price"])}</b>{chg_html}</div>'
-            f'{note}{kv}{org}{opts}</article>')
+        note = ""
+        if m["notes"]:
+            note = f'<p class="note">이상거래: {e(m["notes"][0]["title"])}. 아래 품목 목록에서 이유를 볼 수 있어요.</p>'
+        full.append(
+            f'<article class="mi card"><div class="hd"><h3>{e(m["name"])}</h3><span class="sp">{e(m["base"])} {u:g}kg, 전국 평균</span></div>'
+            f'<div class="pr"><b class="fig">{won(m["price"])}</b>{chip(m["chg"], big=True)}</div>'
+            f'{best}{bars}{org}{note}</article>')
+    small_html = (f'<div class="card thinlist"><h3>거래가 적은 내 품목</h3><ul>{"".join(small)}</ul></div>' if small else "")
     off = (f'<p class="off">오늘 거래가 없는 내 품목: {e(", ".join(r["mine_off"]))}</p>'
            if r.get("mine_off") else "")
     return (f'<section id="mine"><div class="sec-h"><h2>내 품목</h2><p>기준 등급, 전 거래일과 비교</p></div>'
-            f'<div class="mine">{"".join(rows)}</div>{off}'
+            f'<div class="mine">{"".join(full)}</div>{small_html}{off}'
             f'<p class="small">남는 금액은 경락가에서 {e(cost)}를 뺀 추정이라 실제 정산서와 다를 수 있어요.</p></section>')
 
 
@@ -385,6 +423,11 @@ def retail_section(r):
     return (f'<section id="retail"><div class="sec-h"><h2>마트 소매가</h2><p>KAMIS {e(day)}</p></div>'
             f'<div class="card"><table class="rt"><tr><th>품목</th><th class="r">소매가</th><th>단위</th><th class="r">한 달 전</th></tr>{rows}</table>'
             f'<p class="muted lede" style="margin:12px 0 0">자료: KAMIS 농산물유통정보 소매가격. 도매가와 단위가 달라요.</p></div></section>')
+
+
+# 검색 때 같이 찾을 다른 이름 (예: '알밤'으로 찾아도 밤이 나오게)
+ALIAS = {"밤": ["알밤", "옥광"], "대봉감": ["대봉", "감", "홍시"], "곶감": ["감", "반건시", "건시"],
+         "건고사리": ["고사리"], "생고사리": ["고사리"], "매실": ["청매실", "황매실"]}
 
 
 def _item_id(c):
@@ -411,9 +454,9 @@ def item_row(c):
     badges = ('<span class="badge warn">이상</span>' if c.get("notes") else "") + \
              ('<span class="badge thin">물량 적음</span>' if c.get("thin") else "")
     return (
-        f'<details class="item" id="{_item_id(c)}" data-cat="{e(c["cat"])}" data-name="{e(c["name"])}">'
+        f'<details class="item" id="{_item_id(c)}" data-cat="{e(c["cat"])}" data-name="{e(" ".join(dict.fromkeys([c["name"], c.get("mid") or "", c.get("small") or "", *ALIAS.get(c["name"], [])])))}">'
         f'<summary>'
-        f'<span class="nm"><b>{e(c["name"])}{badges}</b><span>{e(spec(c))}, {ton(c["volume_t"])}</span></span>'
+        f'<span class="nm"><b>{e(c["name"])}{" <small class=mine-tag>내 품목</small>" if c["name"] in MY.get("items", []) else ""}{badges}</b><span>{e(spec(c))}, {ton(c["volume_t"])}</span></span>'
         f'{spark_svg(c, small=True) or "<span></span>"}'
         f'<span class="pr"><b>{won(c["price"])}</b>{chip(c["chg"])}</span></summary>'
         f'<div class="body"><div><h3>최근 흐름</h3>{spark_svg(c)}<p class="k">kg당 {won(c["per_kg"])}, 기준 등급 거래 {ton(c["volume_t"])}</p>{hl}</div>'
@@ -433,9 +476,11 @@ def report_html(r):
     downs = "".join(mover(c, maxabs) for c in r["downs"][:5]) or '<p class="muted">내린 품목 없음</p>'
 
     def rank_row(c):
-        w = abs(c["chg"]) / maxabs * 100
-        neg = f'<i style="width:{w:.1f}%;background:var(--down);border-radius:3px 0 0 3px"></i>' if c["chg"] < 0 else ""
-        pos = f'<i style="width:{w:.1f}%;background:var(--up);border-radius:0 3px 3px 0"></i>' if c["chg"] > 0 else ""
+        clip = 30   # 큰 값 하나에 눈금이 맞춰져 작은 막대가 점이 되지 않게 ±30%에서 자릅니다
+        w = min(abs(c["chg"]), clip) / min(maxabs, clip) * 100
+        cut = ' class="cut"' if abs(c["chg"]) > clip else ""
+        neg = f'<i{cut} style="width:{w:.1f}%;background:var(--down);border-radius:3px 0 0 3px"></i>' if c["chg"] < 0 else ""
+        pos = f'<i{cut} style="width:{w:.1f}%;background:var(--up);border-radius:0 3px 3px 0"></i>' if c["chg"] > 0 else ""
         return (f'<div class="rank"><b>{e(c["name"])}</b>'
                 f'<div style="display:flex"><div class="half l">{neg}</div><div class="half">{pos}</div></div>'
                 f'<span class="t-{chg_cls(c["chg"])}" style="text-align:right;font-weight:700">{chg_text(c["chg"])}</span></div>')
@@ -449,7 +494,8 @@ def report_html(r):
               f'<div><h3>내린 품목</h3>{downs}</div></div>{all_rank}</div></section>') if r["ranked"] else \
         '<section id="rank"><div class="card muted">전 거래일 기록이 쌓이면 등락 순위가 나와요.</div></section>'
 
-    cards = [c for c in r["cards"] if not c["missing"]]
+    my = MY.get("items", [])
+    cards = sorted([c for c in r["cards"] if not c["missing"]], key=lambda c: (c["name"] not in my, my.index(c["name"]) if c["name"] in my else 0))
     rows = "".join(item_row(c) for c in cards)
 
     feat = ""
@@ -457,14 +503,14 @@ def report_html(r):
     if f and f["markets"]:
         top = max(p for _, p, _ in f["markets"])
         mrows = "".join(
-            f'<div class="mrow"><span>{e(m)}</span><div class="tr"><i style="width:{p / top * 100:.1f}%"></i></div>'
+            f'<div class="mrow{" my" if m in MY.get("markets", []) else ""}"><span>{e(m)}</span><div class="tr"><i style="width:{p / top * 100:.1f}%"></i></div>'
             f'<span>{won(p)}</span></div>' for m, p, _ in f["markets"])
         gap = ""
         if len(f["markets"]) > 1:
             a, b = f["markets"][0], f["markets"][-1]
             gap = (f'<div class="callout">{e(josa(a[0], "이", "가"))} {e(b[0])}보다 {f["unit_kg"]:g}kg당 <b>{won(a[1] - b[1])}</b> 높아요.</div>')
         feat = (f'<section id="market"><div class="sec-h"><h2>{e(f["name"])} 시장별 값</h2><p>{e(spec(f))}</p></div>'
-                f'<div class="card"><p class="muted lede">거래가 많은 시장만 골랐어요.</p>{mrows}{gap}</div></section>')
+                f'<div class="card"><p class="muted lede">거래가 많은 시장만 골랐어요. 진한 막대가 내가 보내는 시장이에요.</p>{mrows}{gap}</div></section>')
 
     alerts = ""
     if r.get("flagged"):
@@ -472,9 +518,9 @@ def report_html(r):
             f'<div class="aitem"><a href="#{_item_id(c)}" data-open="{_item_id(c)}">{e(c["name"])}</a><div>' + "<br>".join(
                 f'<span class="kind">{e(n["kind"])}</span>{e(n["title"])}' for n in c["notes"]) + '</div></div>'
             for c in r["flagged"])
-        alerts = (f'<section id="alerts"><div class="sec-h"><h2>이상거래 {len(r["flagged"])}개 품목</h2><p>품목 이름을 누르면 원인</p></div>'
-                  f'<div class="card"><p class="muted lede">낮은 등급이 더 비싸거나, 하루 25% 넘게 움직였거나, 한 시장만 값이 튄 품목이에요.</p>'
-                  f'<div class="alist">{arows}</div></div></section>')
+        alerts = (f'<section id="alerts"><div class="sec-h"><h2>이상거래</h2><p>품목 이름을 누르면 원인</p></div>'
+                  f'<details class="card alerts-d"><summary>이상거래가 있는 {len(r["flagged"])}개 품목 보기</summary><p class="muted lede">낮은 등급이 더 비싸거나, 하루 25% 넘게 움직였거나, 한 시장만 값이 튄 품목이에요.</p>'
+                  f'<div class="alist">{arows}</div></details></section>')
 
     tab_btns = '<button type="button" aria-pressed="true" data-f="전체">전체</button>' + "".join(
         f'<button type="button" aria-pressed="false" data-f="{e(cat)}">{e(cat)}</button>'
@@ -491,18 +537,17 @@ def report_html(r):
 <meta name="description" content="{e(r['headline'])}">
 {FONT}<style>{CSS}</style></head>
 <body>
-<header class="appbar"><div class="in"><div class="ttl"><b>도매시세</b><span>{e(day_long)} 정산</span></div>
+<header class="appbar"><div class="in">
+<div class="dnav" data-ymd="{r['ymd']}" data-base="days/">
+<span class="nav-off" data-dir="-1" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></span>
+<b>{e(date_label(r['ymd']))} 경매 결과</b>
+<span class="nav-off" data-dir="1" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span></div>
 <nav class="seg" aria-label="바로가기">{nav}</nav></div></header>
 <main class="wrap">
 <header class="head">
 <h1>{e(mine_line(r) or r['headline'])}</h1>
 {('<p class="lead">' + e(r['headline']) + '</p>') if mine_line(r) else ''}
-<div class="stats">
-<div class="stat"><span>오른 품목</span><b>{r['up_count']}개</b></div>
-<div class="stat"><span>내린 품목</span><b>{r['down_count']}개</b></div>
-<div class="stat"><span>평균 등락</span><b>{chg_text(r['avg'], False)}</b></div>
-</div>
-<p class="sub">전국 공영도매시장 {r['item_count']}개 품목, 전 거래일과 같은 등급끼리 비교했어요.</p>
+<p class="mood">시장 분위기: 전국 공영도매시장 {r['item_count']}개 품목 중 <b>{r['up_count']}개 오름</b>, <b>{r['down_count']}개 내림</b>. 같은 등급끼리 전 거래일과 비교했어요.</p>
 </header>
 {mine_section(r)}
 {movers}
@@ -532,11 +577,12 @@ def report_html(r):
 <a href="index.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>정산 보고서</a>
 <a href="flash.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>오늘 경매 속보</a>
 </div></nav>
-<button type="button" class="totop" id="totop" aria-label="맨 위로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button>
 <script>
 (function(){{
 var seg=[].slice.call(document.querySelectorAll('.seg a'));if('IntersectionObserver' in window&&seg.length){{var io=new IntersectionObserver(function(es){{es.forEach(function(x){{if(x.isIntersecting)seg.forEach(function(a){{a.classList.toggle('on',a.getAttribute('href')==='#'+x.target.id)}})}})}},{{rootMargin:'-45% 0px -50% 0px'}});seg.forEach(function(a){{var t=document.querySelector(a.getAttribute('href'));if(t)io.observe(t)}})}}
-var tt=document.getElementById('totop');addEventListener('scroll',function(){{tt.classList.toggle('on',scrollY>900)}},{{passive:true}});tt.addEventListener('click',function(){{scrollTo({{top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}})}});
+var dn=document.querySelector('.dnav');if(dn&&window.fetch){{fetch(dn.dataset.base+'list.json').then(function(r){{return r.json()}}).then(function(days){{
+var i=days.indexOf(dn.dataset.ymd);[].slice.call(dn.querySelectorAll('[data-dir]')).forEach(function(el){{var t=days[i+parseInt(el.dataset.dir,10)];if(i<0||!t)return;
+var a=document.createElement('a');a.href=dn.dataset.base+t+'.html';a.innerHTML=el.innerHTML;a.setAttribute('aria-label',(el.dataset.dir==='-1'?'이전 거래일 ':'다음 거래일 ')+t);el.replaceWith(a);}})}}).catch(function(){{}})}}
 var q=document.getElementById('q'),items=[].slice.call(document.querySelectorAll('.item')),f='전체',empty=document.getElementById('empty');
 function apply(){{var s=q.value.trim(),n=0;items.forEach(function(c){{var ok=(f==='전체'||c.dataset.cat===f)&&(!s||c.dataset.name.indexOf(s)>=0);c.style.display=ok?'':'none';if(ok)n++;}});empty.style.display=n?'none':'block';}}
 q.addEventListener('input',apply);
@@ -584,22 +630,34 @@ def card_html(r):
                        f'<b style="text-align:right;color:{col}">{chg_text(c["chg"])}</b></div>')
         return "".join(out) or f'<div style="font-size:17px;color:{MUTED};border-top:1px solid {LINE};padding-top:8px">없음</div>'
 
-    mine = r.get("mine", [])[:5]
-    tight = len(mine) > 3
+    allmine = r.get("mine", [])
+    mine = [m for m in allmine if not m["thin"]][:4]
+    thin = [m for m in allmine if m["thin"]]
     shown = r.get("by_volume", [c for c in r["cards"] if not c["missing"]])[:12 if mine else 24]
-    nm_px, pr_px, h = (28, 32, 72) if tight else (30, 34, 80)
+    pad = 18 if len(mine) <= 3 else 12
+
+    def right(m):
+        """오른쪽 칸: 하동산 값이 있으면 하동산, 없으면 내 시장 최고."""
+        o = m.get("origin")
+        if o:
+            return (f'<div style="font-size:18px;color:{MUTED}">{e(r.get("my_origin") or "내 산지")}산</div>'
+                    f'<b style="font-size:30px;color:{BRAND}">{won(o["per_kg"] * m["unit_kg"])}</b>')
+        if m["best"]:
+            return (f'<div style="font-size:18px;color:{MUTED}">최고 {e(m["best"]["market"])}</div>'
+                    f'<b style="font-size:30px;color:{INK}">{won(m["best"]["price"])}</b>')
+        return ""
     mine_rows = "".join(
-        f'<div style="display:grid;grid-template-columns:200px 1fr 190px;align-items:center;gap:14px;height:{h}px;border-top:{"0" if i == 0 else "1px solid " + LINE}">'
-        f'<div style="display:flex;align-items:baseline;gap:10px;white-space:nowrap"><span style="font-family:\'Gabarito\',\'Pretendard Variable\',sans-serif;font-weight:800;letter-spacing:-.02em;font-size:{nm_px}px;font-weight:700">{e(m["name"])}</span>'
-        f'<span style="font-size:15px;color:{MUTED}">{e(m["base"])} {m["unit_kg"]:g}kg</span></div>'
-        f'<div style="display:flex;align-items:baseline;gap:14px"><span style="font-size:{pr_px}px;font-weight:700;letter-spacing:-.02em">{won(m["price"])}</span>'
-        + (f'<span style="font-size:18px;color:{MUTED};white-space:nowrap">물량 적음</span></div>' if m["thin"] else
-           f'<span style="font-size:20px;font-weight:700;color:{chg_color(m["chg"])};white-space:nowrap">{chg_text(m["chg"])}</span></div>')
-        + f'<div style="text-align:right;font-size:15px;line-height:1.4;color:{MUTED}">'
-        f'{("내 시장 최고 " + e(m["best"]["market"]) + "<br><b style=\"font-size:18px;color:" + INK + "\">" + won(m["best"]["price"]) + "</b>") if m["best"] else ""}</div></div>'
+        f'<div style="display:grid;grid-template-columns:minmax(0,1fr) 230px;align-items:center;gap:16px;padding:{pad}px 0;line-height:1.15;border-top:{"0" if i == 0 else "1px solid " + LINE}">'
+        f'<div><div style="display:flex;align-items:baseline;gap:12px;white-space:nowrap"><span style="font-size:34px;font-weight:800">{e(m["name"])}</span>'
+        f'<span style="font-size:20px;color:{MUTED}">{e(m["base"])} {m["unit_kg"]:g}kg</span></div>'
+        f'<div style="display:flex;align-items:baseline;gap:16px;white-space:nowrap"><span style="font-family:\'Gabarito\',\'Pretendard Variable\',sans-serif;font-size:44px;font-weight:800;letter-spacing:-.02em">{won(m["price"])}</span>'
+        f'<span style="font-size:30px;font-weight:700;color:{chg_color(m["chg"])}">{chg_text(m["chg"])}</span></div></div>'
+        f'<div style="text-align:right;line-height:1.25">{right(m)}</div></div>'
         for i, m in enumerate(mine))
+    thin_line = (f'<div style="font-size:20px;color:{MUTED};border-top:1px solid {LINE};padding-top:12px">물량 적음: '
+                 + ", ".join(f'{e(m["name"])} {won(m["price"])}' for m in thin) + '</div>') if thin else ""
     mine_box = (f'<div style="display:flex;flex-direction:column">'
-                f'<div style="font-size:16px;font-weight:700;color:{BRAND};margin-bottom:2px">내 품목</div>{mine_rows}</div>') if mine else ""
+                f'<div style="font-size:20px;font-weight:700;color:{BRAND};margin-bottom:4px">내 품목, 전 거래일과 비교</div>{mine_rows}{thin_line}</div>') if (mine or thin) else ""
     tiles = []
     for c in shown:
         bg, fg = tone(c["chg"])
@@ -611,14 +669,11 @@ def card_html(r):
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">{FONT}
 <style>body{{margin:0}}</style></head><body>
 <div id="card" style="width:800px;height:800px;box-sizing:border-box;background:{PAPER};padding:38px 42px 30px;display:flex;flex-direction:column;gap:20px;font-family:'Pretendard Variable',Pretendard,sans-serif;color:{INK};word-break:keep-all;font-variant-numeric:tabular-nums">
-<div style="display:flex;justify-content:space-between;align-items:flex-end;background:{BRAND};color:#FFFDF8;margin:-38px -42px 0;padding:34px 42px 26px">
-<div><div style="font-size:19px;font-weight:600;color:#D3E6D9">{e(day_long)}</div>
-<div style="font-family:'Gabarito','Pretendard Variable',sans-serif;font-size:46px;font-weight:800;line-height:1.15;letter-spacing:-.025em">농산물 도매시세</div></div>
-<div style="display:flex;gap:10px">
-<div style="background:#FFFDF8;border-radius:16px;padding:8px 14px;text-align:center"><div style="font-size:14px;color:{MUTED}">오름</div><b style="font-size:24px;color:{UP}">{r['up_count']}</b></div>
-<div style="background:#FFFDF8;border-radius:16px;padding:8px 14px;text-align:center"><div style="font-size:14px;color:{MUTED}">내림</div><b style="font-size:24px;color:{DOWN}">{r['down_count']}</b></div></div></div>
+<div style="display:flex;justify-content:space-between;align-items:center;background:{BRAND};color:#FFFFFF;margin:-38px -42px 0;padding:24px 42px">
+<div style="font-size:38px;font-weight:800;letter-spacing:-.02em">{e(day_long)} 경매</div>
+<div style="text-align:right;font-size:22px;line-height:1.4;color:#E3EFE6">{r['up_count']}개 오름<br>{r['down_count']}개 내림</div></div>
 {mine_box}
-<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;{"" if mine else ""}">
+<div style="display:{"none" if mine else "grid"};grid-template-columns:repeat(2,minmax(0,1fr));gap:36px">
 <div><div style="font-size:16px;font-weight:700;color:{UP};margin-bottom:4px">많이 오른 품목</div>{rows(r['ups'], UP)}</div>
 <div><div style="font-size:16px;font-weight:700;color:{DOWN};margin-bottom:4px">많이 내린 품목</div>{rows(r['downs'], DOWN)}</div></div>
 <div style="display:{"none" if mine else "flex"};flex-direction:column;gap:8px">
@@ -636,7 +691,10 @@ def write_all(r, png=True):
     (DOCS / "index.html").write_text(report_html(r), encoding="utf-8")
     day_html = DOCS / "days" / f"{r['ymd']}.html"
     day_html.parent.mkdir(exist_ok=True)
+    days = sorted({p.stem for p in day_html.parent.glob("20*.html")} | {r["ymd"]})
+    (day_html.parent / "list.json").write_text(json.dumps(days), encoding="utf-8")   # 날짜 이동(‹ ›)에 씀
     day_html.write_text(report_html(r).replace('src="art/', 'src="../art/').replace('href="index.html"', 'href="../index.html"')
+                        .replace('data-base="days/"', 'data-base=""')
                         .replace('href="flash.html"', 'href="../flash.html"'), encoding="utf-8")
     card = DOCS / "card.html"
     card.write_text(card_html(r), encoding="utf-8")

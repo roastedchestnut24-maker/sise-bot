@@ -8,6 +8,8 @@
   exclude  : (선택) 소분류명에 이 글자가 들어간 것은 뺍니다 (예: 밤 중 '생율'). '수입'은 모든 품목에서 뺍니다
   unit_kg  : 보고서에 보일 기준 포장 단위(kg). 가격은 kg당으로 계산한 뒤 이 단위로 환산합니다.
              None 이면 그날 가장 많이 거래된 포장 단위를 씁니다
+  thin_kg  : (선택) 이 품목의 "물량 적음" 기준(kg). 없으면 THIN_KG(1톤). 건고사리 100·생고사리 300·곶감 500 은
+             도매시장 경력자 의견으로 정한 가정값이에요. 실제 물량을 보고 고치세요.
   grade    : 기준 등급. None 이면 그날 거래량이 가장 많은 등급을 기준으로 씁니다
   art      : 카드 배경 일러스트 파일 이름 (docs/art/ 안)
 
@@ -87,9 +89,9 @@ ITEMS = [
     {"name": "멜론", "cat": "과일", "mid": "멜론", "unit_kg": None, "grade": None, "art": "melon"},
     # 특작 (춘희네 품목)
     {"name": "밤", "cat": "특작", "mid": "밤", "exclude": ["생율"], "unit_kg": 4, "grade": None, "art": "chestnut"},
-    {"name": "건고사리", "cat": "특작", "mid": "고사리", "small": "건고사리", "unit_kg": 1, "grade": None, "art": "fern"},
-    {"name": "생고사리", "cat": "특작", "mid": "고사리", "small": "생고사리", "unit_kg": 1, "grade": None, "art": "fern"},
-    {"name": "곶감", "cat": "특작", "mid": "곶감", "exclude": ["감말랭이"], "unit_kg": None, "grade": None, "art": "persimmon"},
+    {"name": "건고사리", "cat": "특작", "mid": "고사리", "small": "건고사리", "unit_kg": 1, "grade": None, "thin_kg": 100, "art": "fern"},
+    {"name": "생고사리", "cat": "특작", "mid": "고사리", "small": "생고사리", "unit_kg": 1, "grade": None, "thin_kg": 300, "art": "fern"},
+    {"name": "곶감", "cat": "특작", "mid": "곶감", "exclude": ["감말랭이"], "unit_kg": None, "grade": None, "thin_kg": 500, "art": "persimmon"},
     {"name": "매실", "cat": "특작", "mid": "매실", "unit_kg": 10, "grade": None, "art": "plum"},
 ]
 

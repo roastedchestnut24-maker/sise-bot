@@ -288,7 +288,16 @@ CSS = BASE_CSS + """
 .mb>span:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mb small{display:block;font-size:14px;font-weight:400;color:var(--muted)}
 .mb.few span:first-child,.mb.few>span:last-child{color:var(--muted)}
-.mi .memo{font-size:17px;line-height:1.6}
+.mi .hd .chip{margin-left:auto}
+.mi>.sp{margin-top:-8px}
+.mi ul.mk{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.mi ul.mk li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;min-height:40px;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px;font-variant-numeric:tabular-nums}
+.mi ul.mk li b{font-weight:600}
+.mi ul.mk li.top b,.mi ul.mk li.top span{font-weight:700}
+.mi ul.mk small{font-size:14px;color:var(--muted);margin-left:8px;font-weight:400}
+.mi ul.mk li.og span{color:var(--muted)}
+.mi .fig{font-size:36px;line-height:1.1}
+.mi .net{font-size:16px;color:var(--muted)}.mi .net b{color:var(--ink)}
 .mi .org{font-size:16px;line-height:1.65;border-top:1px solid var(--line);padding-top:12px}
 .mi .org strong{color:var(--brand)}
 .mi .org span{display:block;font-size:15px;color:var(--muted)}
@@ -312,7 +321,7 @@ CSS = BASE_CSS + """
 .how div{font-size:15px;line-height:1.75;padding-top:4px}
 @media (max-width:520px){
  .head h1{font-size:22px}
- .mi .pr .fig{font-size:32px}
+ .mi .fig{font-size:32px}
  .item>summary{grid-template-columns:minmax(0,1fr) auto 12px;padding:12px 16px}
  .item .spark.sm{display:none}
  .body{padding:8px 16px 20px}
@@ -375,68 +384,33 @@ def mine_section(r):
                          f'<div class="v"><b>{won(m["price"])}</b><span class="chip flat">{chg_text(m["chg"])}</span></div>'
                          f'<p>기준 등급 거래가 {ton(m.get("volume_t") or 0)}뿐이라 참고만 하세요.</p></li>')
             continue
-        opts = m["options"]
-        bars = ""
-        if opts:
-            main = [o for o in opts if not o["few"]]
-            few = [o for o in opts if o["few"]]
-            top = max([o["price"] for o in main] or [1]) or 1
-            bars = "".join(
-                f'<div class="mb{" few" if o["few"] else ""}{" best" if m["best"] and o is m["best"] else ""}"><span>{e(o["market"])}</span>'
-                f'<div class="tr"><i style="width:{min(o["price"] / top, 1) * 100:.0f}%"></i></div>'
-                f'<span>{won(o["price"])}</span></div>'
-                for o in main[:4])
-            fewl = (f'<p class="lbl2">물량이 적어 참고만: ' + ", ".join(f'{e(o["market"])} {won(o["price"])} ({ton(o["kg"] / 1000)})' for o in few[:3]) + '</p>') if few else ""
-            bars = f'<div class="mbars"><p class="lbl2">내가 보내는 시장 기준 등급 {u:g}kg 값</p>{bars}{fewl}</div>'
-        best = ""
-        main_n = len([o for o in opts if not o["few"]])
-        if m["best"]:
-            b = m["best"]
-            if main_n == 1:
-                head = f'내 시장 중 거래된 곳은 <b>{e(b["market"])}</b> 한 곳, <b>{won(b["price"])}</b>.'
-            else:
-                head = f'내 시장 중 경락가가 가장 높은 곳은 <b>{e(b["market"])} {won(b["price"])}</b>.'
-            if r.get("has_freight"):
-                tail = f' {e(cost)} 빼면 <b>{won(b["net"])}</b> 남아요.'
-            else:
-                tail = f' 수수료 {fee * 100:g}%만 빼면 <b>{won(b["net"])}</b>이고, 운송비는 아직 안 뺐어요.'
-                second = next((o for o in opts if not o["few"] and o is not b), None)
-                if second and b["price"] > second["price"]:
-                    tail += (f' {e(josa(b["market"], "이", "가"))} {e(second["market"])}보다 {won(b["price"] - second["price"])} 높아요. '
-                             f'운송비 차이가 이보다 크면 {e(josa(second["market"], "이", "가"))} 나아요.')
-            best = f'<p class="memo">{head}{tail}</p>'
-        vp = m.get("vol_prev")
-        if vp is not None and abs(vp) >= 50:
-            best += (f'<p class="say">물량이 전 거래일보다 {abs(vp):.0f}% {"줄어든" if vp < 0 else "늘어난"} 날 값이에요. '
-                     f'다음 거래일 값도 같이 보고 판단하세요.</p>')
-        org = ""
+        # 숫자 위주: 시장별 값 몇 줄과 하동산 한 줄. 설명은 섹션 맨 아래에 한 번만.
+        rows = []
+        for o in [o for o in m["options"] if not o["few"]][:4]:
+            top = m["best"] is not None and o is m["best"]
+            rows.append(f'<li{" class=top" if top else ""}><span>{e(o["market"])}{"<small>최고</small>" if top else ""}</span>'
+                        f'<b>{won(o["price"])}</b></li>')
         o = m.get("origin")
         if o:
-            nat = o["per_kg"] / (1 + o["prem"] / 100)
-            diff = (o["per_kg"] - nat) * u
-            word = "비싸요" if diff >= 0 else "싸요"
-            few_o = o["kg"] < (m.get("thin_kg") or 1000)
-            org = (f'<p class="org"><strong>{e(origin_nm)}산</strong> {u:g}kg <b>{won(o["per_kg"] * u)}</b>, '
-                   f'같은 날 전국 모든 등급 평균 {won(nat * u)}보다 <b>{won(abs(diff))} {word}</b>({abs(o["prem"]):.0f}%). '
-                   f'<span>등급을 가리지 않은 값이라 위 기준 등급 값과 바로 비교하면 안 돼요. '
-                   f'{ton(o["kg"] / 1000)} 거래{"뿐이라 참고만 하세요" if few_o else ""}.</span></p>')
+            rows.append(f'<li class="og"><span>{e(origin_nm)}산<small>모든 등급</small></span><b>{won(o["per_kg"] * u)}</b></li>')
         rt = (r.get("retail") or {}).get(m["name"])
         if rt:
-            org += (f'<p class="say">마트 소매가 {won(rt["price"])}'
-                    f'{" (" + e(rt["unit"]) + ")" if rt["unit"] else ""}, KAMIS {e(rt["day"])} 기준</p>')
-        note = ""
-        if m["notes"]:
-            note = f'<p class="note"><b>확인 필요.</b> {e(m["notes"][0]["title"])}. 아래 품목 목록에서 이유를 볼 수 있어요.</p>'
+            rows.append(f'<li><span>마트 소매가<small>{e(rt["unit"] or "")}</small></span><b>{won(rt["price"])}</b></li>')
+        net = (f'<p class="net">{e(m["best"]["market"])}에서 수수료 {fee * 100:g}% 빼면 <b>{won(m["best"]["net"])}</b></p>'
+               if m["best"] else "")
+        note = (f'<p class="note"><b>확인 필요.</b> {e(m["notes"][0]["title"])}.</p>' if m["notes"] else "")
         full.append(
-            f'<article class="mi card"><div class="hd"><h3>{e(m["name"])}</h3><span class="sp">{e(m["base"])} 등급 {u:g}kg 전국 평균</span></div>'
-            f'<div class="pr"><b class="fig">{won(m["price"])}</b>{chip(m["chg"], big=True, dim=bool(m["notes"]))}</div>'
-            f'{best}{bars}{org}{note}</article>')
+            f'<article class="mi card"><div class="hd"><h3>{e(m["name"])}</h3><span class="sp">{e(m["base"])} {u:g}kg</span>'
+            f'{chip(m["chg"], big=True, dim=bool(m["notes"]))}</div>'
+            f'<b class="fig">{won(m["price"])}</b><p class="sp">전국 평균</p>'
+            f'{"<ul class=mk>" + "".join(rows) + "</ul>" if rows else ""}{net}{note}</article>')
     small_html = (f'<div class="card thinlist"><h3>거래가 적은 내 품목</h3><ul>{"".join(small)}</ul></div>' if small else "")
     off = (f'<p class="off">오늘 거래가 없는 내 품목: {e(", ".join(r["mine_off"]))}</p>'
            if r.get("mine_off") else "")
     return (f'<section id="mine"><div class="sec-h"><h2>내 품목</h2><p>기준 등급, 전 거래일과 비교</p></div>'
             f'<div class="mine">{"".join(full)}</div>{small_html}{off}'
-            f'<p class="small">남는 금액은 경락가에서 {e(cost)}를 뺀 추정이라 실제 정산서와 다를 수 있어요.</p></section>')
+            f'<p class="small">시장 값은 기준 등급 경락가예요. 운송비는 아직 빼지 않았어요. '
+            f'{e(origin_nm)}산은 등급을 섞은 값이라 참고만 하세요.</p></section>')
 
 
 def retail_section(r):
@@ -576,8 +550,7 @@ def report_html(r):
 <main class="wrap">
 <header class="head">
 <h1>{e(mine_line(r) or r['headline'])}</h1>
-{('<p class="lead">' + e(r['headline']) + '</p>') if mine_line(r) else ''}
-<p class="mood">시장 분위기: 전국 공영도매시장 {r['item_count']}개 품목 중 <b>{r['up_count']}개 오름</b>, <b>{r['down_count']}개 내림</b>. 같은 등급끼리 전 거래일과 비교했어요.</p>
+<p class="mood">전체 {r['item_count']}개 품목 중 <b>{r['up_count']}개 오름</b>, <b>{r['down_count']}개 내림</b></p>
 </header>
 {mine_section(r)}
 {movers}

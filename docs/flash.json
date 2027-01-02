@@ -1,1 +1,181 @@
-{"day": "2027-01-01", "items": []}
+{
+ "day": "2027-01-02",
+ "at": "16:37",
+ "prev_day": "2026-12-31",
+ "items": [
+  {
+   "name": "밤",
+   "unit_kg": 4,
+   "pk": null,
+   "kg": 0,
+   "n": 0,
+   "prev": 4262,
+   "chg": null,
+   "mine": null,
+   "markets": [],
+   "mine_prev": null,
+   "mine_chg": null,
+   "last": "",
+   "recent": [],
+   "rows": []
+  },
+  {
+   "name": "건고사리",
+   "unit_kg": 1,
+   "pk": null,
+   "kg": 0,
+   "n": 0,
+   "prev": 7761,
+   "chg": null,
+   "mine": null,
+   "markets": [],
+   "mine_prev": null,
+   "mine_chg": null,
+   "last": "",
+   "recent": [],
+   "rows": []
+  },
+  {
+   "name": "생고사리",
+   "unit_kg": 1,
+   "pk": null,
+   "kg": 0,
+   "n": 0,
+   "prev": 50000,
+   "chg": null,
+   "mine": null,
+   "markets": [],
+   "mine_prev": null,
+   "mine_chg": null,
+   "last": "",
+   "recent": [],
+   "rows": []
+  },
+  {
+   "name": "매실",
+   "unit_kg": 10,
+   "pk": null,
+   "kg": 0,
+   "n": 0,
+   "prev": null,
+   "chg": null,
+   "mine": null,
+   "markets": [],
+   "mine_prev": null,
+   "mine_chg": null,
+   "last": "",
+   "recent": [],
+   "rows": []
+  },
+  {
+   "name": "곶감",
+   "unit_kg": 2.0,
+   "pk": 12472,
+   "kg": 190,
+   "n": 6,
+   "prev": 8629,
+   "chg": 44.5,
+   "mine": null,
+   "markets": [
+    {
+     "name": "진주",
+     "pk": 12472,
+     "kg": 190,
+     "n": 6,
+     "mine": null,
+     "few": false
+    }
+   ],
+   "mine_prev": 7833,
+   "mine_chg": null,
+   "last": "08:51",
+   "recent": [],
+   "rows": [
+    {
+     "t": "08:51",
+     "m": "진주",
+     "c": "진주원협(공)",
+     "o": "경남 진주시 진주우체국사서함",
+     "v": "곶감",
+     "each": 2.0,
+     "n": 9,
+     "prc": 13200,
+     "h": 0
+    },
+    {
+     "t": "08:51",
+     "m": "진주",
+     "c": "진주원협(공)",
+     "o": "경남 진주시 진주우체국사서함",
+     "v": "곶감",
+     "each": 2.0,
+     "n": 18,
+     "prc": 15000,
+     "h": 0
+    },
+    {
+     "t": "08:32",
+     "m": "진주",
+     "c": "진주중앙청과㈜",
+     "o": "경남 함양군 수동면",
+     "v": "곶감",
+     "each": 2.0,
+     "n": 19,
+     "prc": 26600,
+     "h": 0
+    },
+    {
+     "t": "08:32",
+     "m": "진주",
+     "c": "진주중앙청과㈜",
+     "o": "경남 함양군 수동면",
+     "v": "곶감",
+     "each": 2.0,
+     "n": 10,
+     "prc": 27600,
+     "h": 0
+    },
+    {
+     "t": "08:32",
+     "m": "진주",
+     "c": "진주중앙청과㈜",
+     "o": "경남 함양군 수동면",
+     "v": "곶감",
+     "each": 2.0,
+     "n": 29,
+     "prc": 30500,
+     "h": 0
+    },
+    {
+     "t": "08:32",
+     "m": "진주",
+     "c": "진주중앙청과㈜",
+     "o": "경남 함양군 수동면",
+     "v": "곶감",
+     "each": 2.0,
+     "n": 10,
+     "prc": 31500,
+     "h": 0
+    }
+   ]
+  },
+  {
+   "name": "대봉감",
+   "unit_kg": null,
+   "pk": null,
+   "kg": 0,
+   "n": 0,
+   "prev": 1508,
+   "chg": null,
+   "mine": null,
+   "markets": [],
+   "mine_prev": 1140,
+   "mine_chg": null,
+   "last": "",
+   "recent": [],
+   "rows": []
+  }
+ ],
+ "text": "오늘 경매 속보 01/02 16:37 기준 (kg당, 등급 무관)\n곶감 전체 12,500원 ▲44.5%\n거래 없음: 밤, 건고사리, 생고사리, 매실, 대봉감",
+ "url": "https://roastedchestnut24-maker.github.io/sise-bot/flash.html"
+}
